@@ -11,8 +11,9 @@
 | `dotrs-pal` | はい | 隔離層（許可） | OS ヒープ・時刻・ローカル時差・暗号乱数・スレッド・同期プリミティブ（`Mutex` / `Condvar::wait_timeout` / `RwLock` / `OnceLock`）・端末制御（Raw モード・キー入力・TTY）・シグナル・標準入出力・環境・拡張 FS / 監視（`ReadDirectoryChangesW` / `inotify`）・ソケット・プロセス（リソース/生存確認含む）・TLS の低水準抽象化 |
 | `dotrs-async` | はい | `#![forbid(unsafe_code)]` | `block_on`, `Task` (`run` / `try_run` / `delay` / `delay_with_token` / `with_timeout` / `when_all` / `when_all_vec` / `when_any` / `when_any_vec` / `yield_now`), 単一常駐タイマーディスパッチャ, 軽量ワーカープール, `CancellationTokenSource` (`create_linked`), `AsyncSemaphore`, `AsyncMutex`, `PeriodicTimer`, `Channels` (`Channel`) |
 | `dotrs-core` | はい | `#![forbid(unsafe_code)]` | `Buffers::ByteSet`, `Console` (`ConsoleColor` / `RawModeGuard` / `KeyEvent` / `read_password`), `Convert` / `ConvertError`, `Decimal` / `DecimalParseError`, `Environment`, `Guid` (`create` / `create_v7`), `Math` / `MathF` / `MidpointRounding`, `Random`, `TimeSpan`, `UtcDateTime`, `JstDateTime`, `OffsetDateTime`, `DateOnly`, `TimeOnly`, `DayOfWeek`, `local_utc_offset`, `Version` / `SemVer`, `Collections` (`Dictionary::try_get`/`get_or`/`entry`, `HashSet`, `AsciiIgnoreCase`, `PriorityQueue`, `OrderedDictionary`, `SortedSet`), `Diagnostics` (`Stopwatch::get_timestamp`, `ShutdownSignal`, `Process`, `ProcessResourceUsage`, `ProcessEncoding`), `Logging`, `Threading` (`RwLock`, `OnceLock`, `LazyLock`, `sleep`), `IO` (`SliceCursor`, `BufReader`/`BufWriter`/`BufRead`, `Take`, `copy`, `Path` 正規化・相対解決, `FileMetadata`, `TempFile`/`TempDirectory`, `FileLockGuard`, `DiskSpaceInfo`, `WalkOptions`, `PollingWatcher`, `FileSystemWatcher`, `Hashing::{Crc32, XxHash64}`), `Text` (`KeyValueDocument` / `KeyValueText`, `Csv`, `Json`, `Encoding` / `EncodingReader` / `EncodingWriter`, `RegularExpressions`, `glob_match` / `path_glob_match`, 文字表示幅・`WidthTargets` 半角/全角変換・かな変換) |
+| `dotrs-crypto` | はい | `#![forbid(unsafe_code)]` | `dotrs-pal`（`default-features = false`、OS CSPRNG のみ）へ独立依存し `dotrs-core` と並列ビルド。`System::Security::Cryptography`: `CryptoError*`, `RandomNumberGenerator`, `fixed_time_eq`, `Zeroize`/`Zeroizing`, `Sha256`/`384`/`512`, `Sha1`（互換限定）, `Ripemd160`, `HmacSha256`/`384`/`512`/`1`, `HkdfSha256`/`384`/`512`, `Pbkdf2`, `ChaCha20Poly1305`, 定数時間ビットスライス `Aes128Gcm`/`Aes256Gcm`, `Secp256k1`, `P256`, `Ed25519`/`X25519`, 最小 PEM/ASN.1 DER（PKCS#8/SEC1/SPKI）鍵入出力 |
 | `dotrs-net` | はい | `#![forbid(unsafe_code)]` | `Uri`, `Dns`, `TcpStream`, `TcpListener`, `TlsStream`, `HttpClient` |
-| `dotrs` | はい | `#![forbid(unsafe_code)]` | `dotrs::System` 統合名前空間、`dotrs::prelude`、`dotrs::runtime`、`dotrs::entry!` / `dotrs::async_entry!` |
+| `dotrs` | はい | `#![forbid(unsafe_code)]` | `dotrs::System`（`System::Security::Cryptography` 含む）統合名前空間、`dotrs::prelude`、`dotrs::runtime`、`dotrs::entry!` / `dotrs::async_entry!` |
 
 ---
 
@@ -480,6 +481,45 @@ let _ = (m1, m2, p1, p2, p3);
   * **一時資源・アトミック書込・ロック:** RAII `TempFile` / `TempDirectory`（`TempDir`）、`File::write_atomic`、共有/排他ファイルロック（`lock_shared` / `try_lock_shared` / `lock_exclusive` / `try_lock_exclusive` → `FileLockGuard`）を備えます。
   * **フォルダ監視:** `fs` 有効時はポータブルなデバウンス（`settle_time`）付き `PollingWatcher` を利用でき、`feature = "fs-watch"` 有効時は OS カーネル監視 **`FileSystemWatcher`**（Windows `ReadDirectoryChangesW` / Linux `inotify`）を利用できます。
 
+### Pure Safe Rust 暗号プリミティブ・AEAD・楕円曲線・最小 PEM (`System::Security::Cryptography`)
+
+`feature = "crypto"`（既定有効）では、外部クレートや OpenSSL / CNG 等の OS 暗号ライブラリに依存しない **Pure Safe Rust 実装の暗号基盤（`dotrs-crypto` / `dotrs::System::Security::Cryptography`）** を提供します。`dotrs-crypto` は `dotrs-pal`（`default-features = false`、OS CSPRNG のみ）にのみ依存するため、`dotrs-core` / `dotrs-async` と並列コンパイルされます。
+
+* **定数時間・ゼロ化基盤と OS CSPRNG:**
+  * `fixed_time_eq`（定数時間比較）、`Zeroize` / `Zeroizing<T>` / `zeroize_bytes`（`black_box` + `compiler_fence` による Dead Store Elimination 抑止・`Debug` 出力 `[REDACTED]` 秘匿）、および `CryptoError` / `CryptoErrorKind` / `CryptoResult<T>`（秘密断片を漏らさない固定静的メッセージ）を提供します。
+  * `RandomNumberGenerator`（`fill_bytes`, `get_bytes`, `get_array<N>`, `get_u32_below`）は OS CSPRNG 失敗時に時刻等へフォールバックせず必ずバッファをゼロ消去して `CryptoErrorKind::RandomGenerationFailed` を返します。
+* **ハッシュ関数 (`Sha256` / `Sha384` / `Sha512` / `Ripemd160` / `Sha1`)・MAC / KDF:**
+  * `Sha256` / `Sha384` / `Sha512`（FIPS 180-4）、`Ripemd160`（ISO/IEC 10118-3）、および互換用途向けの `Sha1` を提供します。
+  * **互換限定注意:** `Sha1`・`HmacSha1`・`Pbkdf2::pbkdf2_hmac_sha1` は WebSocket ハンドシェイク（RFC 6455）や既存レガシープロトコル（TDS 等）の互換専用です。新規の署名検証・衝突耐性が必要な用途には必ず `Sha256` / `Sha384` / `Sha512` 系を使用してください。
+  * MAC / KDF として `HmacSha256` / `HmacSha384` / `HmacSha512` / `HmacSha1`（定数時間 `verify` / `verify_tag` 付き）、`HkdfSha256` / `HkdfSha384` / `HkdfSha512`（RFC 5869）、および `Pbkdf2`（RFC 8018: `pbkdf2_hmac_sha256/384/512/1`）を備えます。
+* **定数時間ビットスライス AEAD (`Aes128Gcm` / `Aes256Gcm` / `ChaCha20Poly1305`):**
+  * `Aes128Gcm` / `Aes256Gcm`（NIST SP 800-38D）は S-Box テーブル参照を一切持たない Boyar–Peralta ビットスライス回路とテーブルレス GHASH で実装され、キャッシュタイミング攻撃を構造的に排除しています。
+  * `ChaCha20Poly1305`（RFC 8439）を含め、復号時の認証タグ検証に失敗した場合は呼び出し元バッファ全体を即座に `0x00` へゼロ消去します。
+* **楕円曲線暗号 (`Secp256k1` / `P256` / `Ed25519` / `X25519`) ＆ 最小 PEM / ASN.1 DER (`D-44`):**
+  * **ECDSA + ECDH:** `Secp256k1SigningKey` / `VerifyingKey` / `Signature` / `secp256k1_ecdh`、および `P256SigningKey` / `VerifyingKey` / `Signature` / `p256_ecdh`（RFC 6979 決定論的 `k`・Low-S 正規化・Strict DER・Invalid-Curve 検証付き）。
+  * **Ed25519 / X25519:** `Ed25519SigningKey` / `VerifyingKey` / `Signature`（RFC 8032 カノニカル検証）および `X25519SecretKey` / `PublicKey` / `x25519_diffie_hellman`（RFC 7748、低位数点ゼロ出力拒否）。
+  * **最小 PEM / DER 鍵入出力:** `KeyAlgorithm`, `PrivateKey`, `PublicKey`, `encode_pem`, `decode_pem`, `encode_pem_secret`, `decode_pem_secret` により、PKCS#8（v1/v2）・SEC1（`ECPrivateKey`）・SPKI（`SubjectPublicKeyInfo`）のインポート／エクスポートが行えます。
+* **`dotrs-crypto-ext` との境界方針 (`D-44`):**
+  * 汎用・高速な暗号プリミティブ（ハッシュ・HMAC/HKDF/PBKDF2・AEAD・主要 4 楕円曲線・最小 PEM/DER）を `dotrs` 本体（`dotrs-crypto`）へ収録する一方、巨大多倍長整数や大規模テーブルを伴う `RSA`（RS256/PS256）・`SHA-3`/`Keccak256`・`Argon2id`・JWT 検証・ポスト量子暗号（`ML-KEM` / `ML-DSA`）は、本体 5.0 秒ビルドゲートと極小バイナリを維持するため別リポジトリ **`dotrs-crypto-ext` / `dotrs-jwt`** へ分離しています。
+
+```rust
+use dotrs::prelude::*;
+
+if let (Ok(alice), Ok(bob)) = (X25519SecretKey::create_random(), X25519SecretKey::create_random()) {
+    if let Ok(shared) = alice.diffie_hellman(&bob.public_key()) {
+        if let Ok(aead_key) = HkdfSha256::derive_array::<32>(None, shared.as_slice(), b"dotrs-session") {
+            let cipher = Aes256Gcm::new(&aead_key);
+            if let Ok(nonce) = Aes256Gcm::generate_nonce() {
+                if let Ok(sealed) = cipher.encrypt(&nonce, b"aad", b"secret payload") {
+                    let opened = cipher.decrypt(&nonce, b"aad", &sealed);
+                    let _ = opened;
+                }
+            }
+        }
+    }
+}
+```
+
 ### `dotrs::prelude` 公開項目一覧
 
 `use dotrs::prelude::*;` により、日常開発で頻出するアロケータコレクション・コア型・Feature 有効時の主要型を一括インポートできます。
@@ -493,6 +533,7 @@ let _ = (m1, m2, p1, p2, p3);
 | `feature = "json"` | `System::Text::Json::*`（`JsonValue`, `JsonObject`, `JsonOptions`, `JsonSerializer`, `JsonWriter`, `JsonLinesReader`, `JsonError`, `json!`, `impl_json_struct!`, `impl_json_enum!` 等） |
 | `feature = "encoding"` | `Encoding`, `EncodingError`, `EncodingReader`, `EncodingWriter` |
 | `feature = "regex"` | `Regex`, `RegexError`, `RegexMatch`, `RegexOptions` |
+| `feature = "crypto"` | `Aes128Gcm`, `Aes256Gcm`, `ChaCha20Poly1305`, `CryptoError`, `CryptoResult`, `Ed25519SigningKey`, `Ed25519VerifyingKey`, `HkdfSha256`, `HmacSha256`, `HmacSha512`, `P256SigningKey`, `P256VerifyingKey`, `PrivateKey`, `PublicKey`, `RandomNumberGenerator`, `Sha256`, `Sha512`, `X25519PublicKey`, `X25519SecretKey`, `Zeroizing` |
 | `feature = "net"` | `HttpClient`, `HttpClientBuilder`, `HttpContent`, `HttpError`, `HttpHeaders`, `HttpMethod`, `HttpRequestMessage`, `HttpResponseMessage`, `HttpResult`, `HttpStatusCode`, `HttpVersion`, `Uri`, `UriError` |
 
 ---
@@ -512,6 +553,7 @@ let _ = (m1, m2, p1, p2, p3);
 | `json` | 有効 | `System::Text::Json`（`JsonLinesReader` 含む）、`dotrs::json!`、`impl_json_struct!`、`impl_json_enum!`、`HttpClient` の JSON 連携メソッド | なし |
 | `encoding` | 有効 | `System::Text::{Encoding, EncodingReader, EncodingWriter, ...}` ＆ `ProcessEncoding` 双方向統合 | なし（Pure Safe Rust 定数テーブル） |
 | `regex` | 有効 | `System::Text::RegularExpressions::{Regex, RegexOptions, RegexMatch, ...}` | なし（Pure Safe Rust NFA / PikeVM） |
+| `crypto` | 有効 | `System::Security::Cryptography::{Sha256/384/512, Sha1, Ripemd160, Hmac*, Hkdf*, Pbkdf2, Aes128Gcm, Aes256Gcm, ChaCha20Poly1305, Secp256k1*, P256*, Ed25519*, X25519*, PrivateKey, PublicKey, RandomNumberGenerator, Zeroizing, ...}` | なし（Pure Safe Rust、`dotrs-pal` 乱数のみ） |
 | `net` | 有効 | `System::Uri`、`System::Net::{Dns, Sockets, Http}` | Windows `ws2_32`（Linux は `libc` のみ） |
 | `tls` | 有効（`net` を含む） | `System::Net::Security`（`TlsStream` 等）および `https://` 通信 | Windows `secur32` / `crypt32`、Linux `libssl` / `libcrypto` |
 
@@ -551,8 +593,11 @@ cargo check -p dotrs --no-default-features --features "regex"
 cargo check -p dotrs --no-default-features --features "encoding,regex"
 cargo check -p dotrs --no-default-features --features "process"
 cargo check -p dotrs --no-default-features --features "process,encoding"
+cargo check -p dotrs --no-default-features --features "crypto"
+cargo check -p dotrs --no-default-features --features "crypto,net,tls"
 cargo check -p dotrs --no-default-features --features "standalone-runtime,net"
 cargo build -p dotrs-setup-wsl
+cargo build -p dotrs-gen-tables
 ```
 
 ---
@@ -573,7 +618,7 @@ cargo build -p dotrs-setup-wsl
 `cargo test-all` はテストスイートの肥大化によるノイズを排除するため、ビルド計測を以下の 2 段階に分離しています。
 
 * **Phase 1（ライブラリ本体 `.rlib` ビルド — 厳格上限 `<= 5.0 秒`）:**
-  `cargo build --lib -p dotrs-pal -p dotrs-async -p dotrs-core -p dotrs-net -p dotrs` を実行し、ライブラリ本体のみのビルド時間を厳格判定します。
+  `cargo build --lib -p dotrs-pal -p dotrs-async -p dotrs-core -p dotrs-crypto -p dotrs-net -p dotrs` を実行し、ライブラリ本体のみのビルド時間を厳格判定します。
 * **Phase 2（テストスイートバイナリビルド — 別枠計測・参考上限 `10.0 秒`）:**
   Phase 1 と同一の Cargo Feature 集合のまま `cargo build --bin dotrs-test-suite -p dotrs-test-suite` を実行し、依存 `.rlib` を再コンパイルさせずテストバイナリのコンパイル・リンク時間のみを別枠で計測します（参考上限超過時は `WARN:` を出力）。
 
