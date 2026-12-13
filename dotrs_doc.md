@@ -8,9 +8,9 @@
 
 | クレート | `#![no_std]` | `unsafe` 扱い | 主な責務 |
 | :--- | :--- | :--- | :--- |
-| `dotrs-pal` | はい | 隔離層（許可） | OS ヒープ・時刻・ローカル時差・暗号乱数・スレッド・同期プリミティブ（`Mutex` / `Condvar::wait_timeout`）・標準入出力・環境・FS・ソケット・プロセス・TLS の低水準抽象化 |
-| `dotrs-async` | はい | `#![forbid(unsafe_code)]` | `block_on`, `Task` (`run` / `try_run` / `delay` / `delay_with_token` / `when_all`), 単一常駐タイマーディスパッチャ, `CancellationTokenSource` |
-| `dotrs-core` | はい | `#![forbid(unsafe_code)]` | `Buffers::ByteSet`, `Console`, `Convert` / `ConvertError`, `Decimal` / `DecimalParseError`, `Environment`, `Guid` (`create` / `create_v7`), `Math` / `MathF` / `MidpointRounding`, `Random`, `TimeSpan`, `UtcDateTime`, `JstDateTime`, `OffsetDateTime`, `DateOnly`, `TimeOnly`, `DayOfWeek`, `local_utc_offset`, `Version` / `SemVer`, `Collections` (`Dictionary::try_get`/`get_or`/`entry`, `HashSet`, `AsciiIgnoreCase`, `PriorityQueue`, `OrderedDictionary`), `Diagnostics` (`ProcessEncoding` 双方向変換含む), `IO` (`SliceCursor` 含む), `Text` (`KeyValueDocument` / `KeyValueText`, `Csv`, `Json`, `Encoding` / `EncodingReader` / `EncodingWriter`, `RegularExpressions`, `glob_match` / `path_glob_match`, 文字表示幅・`WidthTargets` 半角/全角変換・かな変換) |
+| `dotrs-pal` | はい | 隔離層（許可） | OS ヒープ・時刻・ローカル時差・暗号乱数・スレッド・同期プリミティブ（`Mutex` / `Condvar::wait_timeout` / `RwLock` / `OnceLock`）・端末制御（Raw モード・キー入力・TTY）・シグナル・標準入出力・環境・拡張 FS / 監視（`ReadDirectoryChangesW` / `inotify`）・ソケット・プロセス（リソース/生存確認含む）・TLS の低水準抽象化 |
+| `dotrs-async` | はい | `#![forbid(unsafe_code)]` | `block_on`, `Task` (`run` / `try_run` / `delay` / `delay_with_token` / `with_timeout` / `when_all` / `when_all_vec` / `when_any` / `when_any_vec` / `yield_now`), 単一常駐タイマーディスパッチャ, 軽量ワーカープール, `CancellationTokenSource` (`create_linked`), `AsyncSemaphore`, `AsyncMutex`, `PeriodicTimer`, `Channels` (`Channel`) |
+| `dotrs-core` | はい | `#![forbid(unsafe_code)]` | `Buffers::ByteSet`, `Console` (`ConsoleColor` / `RawModeGuard` / `KeyEvent` / `read_password`), `Convert` / `ConvertError`, `Decimal` / `DecimalParseError`, `Environment`, `Guid` (`create` / `create_v7`), `Math` / `MathF` / `MidpointRounding`, `Random`, `TimeSpan`, `UtcDateTime`, `JstDateTime`, `OffsetDateTime`, `DateOnly`, `TimeOnly`, `DayOfWeek`, `local_utc_offset`, `Version` / `SemVer`, `Collections` (`Dictionary::try_get`/`get_or`/`entry`, `HashSet`, `AsciiIgnoreCase`, `PriorityQueue`, `OrderedDictionary`, `SortedSet`), `Diagnostics` (`Stopwatch::get_timestamp`, `ShutdownSignal`, `Process`, `ProcessResourceUsage`, `ProcessEncoding`), `Logging`, `Threading` (`RwLock`, `OnceLock`, `LazyLock`, `sleep`), `IO` (`SliceCursor`, `BufReader`/`BufWriter`/`BufRead`, `Take`, `copy`, `Path` 正規化・相対解決, `FileMetadata`, `TempFile`/`TempDirectory`, `FileLockGuard`, `DiskSpaceInfo`, `WalkOptions`, `PollingWatcher`, `FileSystemWatcher`, `Hashing::{Crc32, XxHash64}`), `Text` (`KeyValueDocument` / `KeyValueText`, `Csv`, `Json`, `Encoding` / `EncodingReader` / `EncodingWriter`, `RegularExpressions`, `glob_match` / `path_glob_match`, 文字表示幅・`WidthTargets` 半角/全角変換・かな変換) |
 | `dotrs-net` | はい | `#![forbid(unsafe_code)]` | `Uri`, `Dns`, `TcpStream`, `TcpListener`, `TlsStream`, `HttpClient` |
 | `dotrs` | はい | `#![forbid(unsafe_code)]` | `dotrs::System` 統合名前空間、`dotrs::prelude`、`dotrs::runtime`、`dotrs::entry!` / `dotrs::async_entry!` |
 
@@ -46,9 +46,12 @@ dotrs::entry!(app_main);
 * **単一常駐タイマーディスパッチャ (`Task::delay` / `CancellationTokenSource::cancel_after_ms`):**
   * 待機タイマーは呼び出しごとに OS スレッドを増殖させず、最小ヒープ（`BinaryHeap`）＋ `Weak` 参照を用いる **単一常駐タイマーディスパッチャ** へ集約されています。
   * 途中で `DelayTask` や `CancellationTokenSource` が破棄（`Drop`）された場合も本体状態は即座に解放され、ヒープ内の失効エントリは自動圧縮されます。待機中のタイマーが無い間は `Condvar::wait` で完全休止（CPU 0%）します。
-* **Panic-Free なタスク起動 (`Task::try_run` / `Task::run`):**
-  * `Task::try_run` は OS スレッド生成に失敗した場合にパニックせず `None` を返します。
-  * `Task::run` は通常どおり別 OS スレッドで実行し、万一スレッド起動に失敗した場合でもパニックせず呼び出し側スレッドで安全にフォールバック実行して結果を返します。
+* **Panic-Free なタスク起動・軽量ワーカープール・合成コンビネータ (`Task`):**
+  * `Task::try_run` はスレッド起動・プール投入不能時にパニックせず `None` を返します。`Task::run` は通常どおり共有ワーカースレッドプールで実行し、投入不能時は呼び出し側スレッドで安全にフォールバック実行します。
+  * `Task::yield_now`、`Task::with_timeout` / `Task::with_timeout_ms`（`TimeoutError`）、`Task::when_all_vec`、`Task::when_any`（`Either2`）/ `Task::when_any_vec`、および連動キャンセル **`CancellationTokenSource::create_linked` / `create_linked2`** を提供します。
+* **同期・非同期プリミティブとチャネル (`RwLock` / `OnceLock` / `LazyLock` / `AsyncSemaphore` / `AsyncMutex` / `PeriodicTimer` / `Channels`):**
+  * 同期系として `RwLock<T>`・`OnceLock<T>`・`LazyLock<T, F>`・`Mutex::try_lock`・`current_thread_id`・`sleep(TimeSpan)` を提供します。
+  * 非同期系として `AsyncSemaphore`（借用/所有パーミット・キャンセルトークン対応）・`AsyncMutex<T>`・ドリフト抑制付き `PeriodicTimer`、および `System::Threading::Channels::Channel`（`create_unbounded` / `create_bounded` / `create_bounded_with_options`：4 種の `BoundedChannelFullMode` 対応 MPMC チャネル）を備えます。
 
 ### `System` コア型・コレクションの Panic-Free API 規約（`Guid` / `Dictionary` / `Random`）
 
@@ -452,15 +455,41 @@ let p3 = path_glob_match_ignore_ascii_case(r"App\Config\**\*.INI", "app/config/p
 let _ = (m1, m2, p1, p2, p3);
 ```
 
+### 対話型 `Console`・`ShutdownSignal`・`Logging`・`Process` リソース診断
+
+* **対話型端末制御 (`System::Console` / `ConsoleColor` / `RawModeGuard` / `KeyEvent`):**
+  * TTY 判定（`is_stdin_terminal` / `is_stdout_terminal` / `is_stderr_terminal` / `is_terminal`）、端末サイズ取得（`terminal_size`）、Windows VT 有効化（`enable_virtual_terminal`）、RAII Raw モード（`enable_raw_mode` → `RawModeGuard`）、ノンブロッキング／タイムアウト付きキー入力（`poll_key` / `read_key` → `KeyEvent` / `KeyCode` / `KeyModifiers`）、ANSI 前景・背景色＆カーソル制御（`set_foreground_color` / `set_cursor_position` / 代替画面切替等）、エコー抑止パスワード入力（`read_password`）を提供します。
+* **終了シグナルと高精度タイムスタンプ (`System::Diagnostics`):**
+  * **`ShutdownSignal`:** Windows `SetConsoleCtrlHandler` / Linux `SIGINT`・`SIGTERM` を非同期シグナル安全に捕捉し、`wait_async` / `wait_timeout` / `cancellation_token` / `trigger` でグレースフルシャットダウンを実装できます。
+  * **`Stopwatch`:** `FREQUENCY`・`get_timestamp()`・`get_elapsed_time`・`get_elapsed_time_between` を追加しています。
+* **構造化ロギング (`System::Logging` / `System::Diagnostics::Logging`):**
+  * `LogLevel`（`Trace`〜`Critical` / `None`）、`LogRecord`、`Logger` トレイト、`ConsoleLogger`（`ColorChoice` 対応）、`NullLogger` / `NULL_LOGGER`、グローバルロガー設定および出力関数群を提供します。
+* **`Process` リソース使用量・生存確認 (`feature = "process"`):**
+  * `Process::current_resource_usage() -> IoResult<ProcessResourceUsage>` で自プロセスの `working_set_bytes` / `peak_working_set_bytes` / `user_cpu_time` / `system_cpu_time` / `total_cpu_time()` を取得できます（追加 DLL リンクなし）。
+  * `Process::is_running(pid)` で指定 PID の生存状況を確認できます（Linux ゾンビ `'Z'`・Windows 終了コードも考慮）。
+
+### バッファ I/O・`Path` 正規化・拡張 FS・監視・`System::IO::Hashing`
+
+* **バッファ I/O・ストリーム転送・`Path` 高度操作（常時有効）:**
+  * **`BufReader<R>` / `BufWriter<W>` / `BufRead` / `Lines` / `Take` / `copy` / `copy_async`:** 行分割（`read_line` / `lines`）と 16 KiB バッファ転送を提供します。
+  * **`Path` 正規化・境界比較・相対解決:** `components`（`PathComponent`）、セグメント境界安全な `starts_with` / `ends_with` / `strip_prefix`、`normalize`、および `relative_to` を提供します。
+* **`System::IO::Hashing`（`Crc32` / `XxHash64` — `fs` 非依存で常時有効）:**
+  * Pure Safe Rust・直接添字ゼロで IEEE 802.3 多項式 `Crc32`（`with_initial` チェイン・LE/BE・`hash_to_u32`）および公式仕様準拠 `XxHash64`（任意シード・ストリーミング `update`・`hash_to_u64`）を提供します。
+* **拡張ファイルシステム・一時資源・ロック・監視 (`feature = "fs"` / `"fs-watch"`):**
+  * **`FileMetadata`・リンク・一括走査:** `File::metadata` / `symlink_metadata` / `set_modified` / `set_readonly` / `create_hard_link` / `create_symlink` / `read_link` / `Path::canonicalize`、`Directory::read_dir` / `walk_dir`（`WalkOptions` / `WalkEntry`）/ `copy_all` / `delete_all` / `space_info`（`DiskSpaceInfo`）を提供します。
+  * **一時資源・アトミック書込・ロック:** RAII `TempFile` / `TempDirectory`（`TempDir`）、`File::write_atomic`、共有/排他ファイルロック（`lock_shared` / `try_lock_shared` / `lock_exclusive` / `try_lock_exclusive` → `FileLockGuard`）を備えます。
+  * **フォルダ監視:** `fs` 有効時はポータブルなデバウンス（`settle_time`）付き `PollingWatcher` を利用でき、`feature = "fs-watch"` 有効時は OS カーネル監視 **`FileSystemWatcher`**（Windows `ReadDirectoryChangesW` / Linux `inotify`）を利用できます。
+
 ### `dotrs::prelude` 公開項目一覧
 
 `use dotrs::prelude::*;` により、日常開発で頻出するアロケータコレクション・コア型・Feature 有効時の主要型を一括インポートできます。
 
 | 有効条件 | 再公開される主要項目 |
 | :--- | :--- |
-| **常時公開** (`alloc` / `System`) | `Box`, `String`, `ToString`, `Arc`, `Vec`, `format!`, `vec!`, `ByteSet`, `AsciiIgnoreCase`, `Dictionary`, `HashSet`, `List`, `OrderedDictionary`, `PriorityQueue`, `Queue`, `SortedDictionary`, `Stopwatch`, `AsPath`, `AsyncRead`, `AsyncWrite`, `Cursor`, `IoError`, `IoErrorKind`, `IoResult`, `Path`, `PathBuf`, `Read`, `Seek`, `SeekFrom`, `SliceCursor`, `Write`, `AmbiguousWidth`, `WidthTargets`, `CancellationToken`, `CancellationTokenSource`, `Task`, `block_on`, `Console`, `Convert`, `DateOnly`, `DayOfWeek`, `Decimal`, `Environment`, `Guid`, `JstDateTime`, `MidpointRounding`, `OffsetDateTime`, `Random`, `SemVer`, `TimeOnly`, `TimeSpan`, `UtcDateTime`, `Version` |
-| `feature = "fs"` | `Directory`, `File` |
-| `feature = "process"` | `Process`, `ProcessEncoding`, `ProcessStartInfo`, `Stdio` |
+| **常時公開** (`alloc` / `System`) | `Box`, `String`, `ToString`, `Arc`, `Vec`, `format!`, `vec!`, `ByteSet`, `AsciiIgnoreCase`, `Dictionary`, `HashSet`, `List`, `OrderedDictionary`, `PriorityQueue`, `Queue`, `SortedDictionary`, `ShutdownSignal`, `Stopwatch`, `AsPath`, `AsyncRead`, `AsyncWrite`, `BufRead`, `BufReader`, `BufWriter`, `Cursor`, `IoError`, `IoErrorKind`, `IoResult`, `Path`, `PathBuf`, `Read`, `Seek`, `SeekFrom`, `SliceCursor`, `Write`, `LogLevel`, `Logger`, `AmbiguousWidth`, `WidthTargets`, `Channel`, `AsyncMutex`, `AsyncSemaphore`, `CancellationToken`, `CancellationTokenSource`, `LazyLock`, `Mutex`, `OnceLock`, `PeriodicTimer`, `RwLock`, `Task`, `block_on`, `Console`, `ConsoleColor`, `Convert`, `DateOnly`, `DayOfWeek`, `Decimal`, `Environment`, `Guid`, `JstDateTime`, `MidpointRounding`, `OffsetDateTime`, `Random`, `SemVer`, `TimeOnly`, `TimeSpan`, `UtcDateTime`, `Version` |
+| `feature = "fs"` | `Directory`, `File`, `FileMetadata`, `PollingWatcher`, `TempDir`, `TempDirectory`, `TempFile` |
+| `feature = "fs-watch"` | `FileSystemWatcher` |
+| `feature = "process"` | `Process`, `ProcessEncoding`, `ProcessResourceUsage`, `ProcessStartInfo`, `Stdio` |
 | `feature = "json"` | `System::Text::Json::*`（`JsonValue`, `JsonObject`, `JsonOptions`, `JsonSerializer`, `JsonWriter`, `JsonLinesReader`, `JsonError`, `json!`, `impl_json_struct!`, `impl_json_enum!` 等） |
 | `feature = "encoding"` | `Encoding`, `EncodingError`, `EncodingReader`, `EncodingWriter` |
 | `feature = "regex"` | `Regex`, `RegexError`, `RegexMatch`, `RegexOptions` |
@@ -477,8 +506,9 @@ let _ = (m1, m2, p1, p2, p3);
 | Feature | 既定 (`default`) | 有効化される機能 | 追加リンク対象・シンボル |
 | :--- | :--- | :--- | :--- |
 | `standalone-runtime` | 有効 | `entry!` / `async_entry!`、`#[global_allocator]`、C ABI スタブ（`memcpy` 等 / `rust_eh_personality` 等） | スタンドアロン `#![no_main]` バイナリ用ランタイムシンボル |
-| `fs` | 有効 | `System::IO::{File, Directory}`、`Path::exists` / `temp_dir` 等 | なし（カーネル基本 I/O のみ） |
-| `process` | 有効（`fs` を含む） | `System::Diagnostics::{Process, ProcessStartInfo, Stdio, ProcessEncoding, ...}` | なし（Windows `kernel32` / Linux `libc` + `iconv`、または `encoding` 併用時は Pure Safe Rust 優先） |
+| `fs` | 有効 | `System::IO::{File, Directory, FileMetadata, TempFile, TempDirectory, FileLockGuard, DiskSpaceInfo, WalkOptions, PollingWatcher}`、`Path::exists` / `temp_dir` / `canonicalize` 等 | なし（カーネル基本 I/O のみ） |
+| `fs-watch` | 有効（`fs` を含む） | `System::IO::{FileSystemWatcher, FileSystemWatcherOptions}` | なし（Windows `ReadDirectoryChangesW` [kernel32] / Linux `inotify` [libc]） |
+| `process` | 有効（`fs` を含む） | `System::Diagnostics::{Process, ProcessResourceUsage, ProcessStartInfo, Stdio, ProcessEncoding, ...}` | なし（Windows `kernel32` [`K32GetProcessMemoryInfo` 含む、`psapi.dll` 不要] / Linux `libc` + `iconv`、または `encoding` 併用時は Pure Safe Rust 優先） |
 | `json` | 有効 | `System::Text::Json`（`JsonLinesReader` 含む）、`dotrs::json!`、`impl_json_struct!`、`impl_json_enum!`、`HttpClient` の JSON 連携メソッド | なし |
 | `encoding` | 有効 | `System::Text::{Encoding, EncodingReader, EncodingWriter, ...}` ＆ `ProcessEncoding` 双方向統合 | なし（Pure Safe Rust 定数テーブル） |
 | `regex` | 有効 | `System::Text::RegularExpressions::{Regex, RegexOptions, RegexMatch, ...}` | なし（Pure Safe Rust NFA / PikeVM） |
@@ -514,6 +544,7 @@ let _ = (m1, m2, p1, p2, p3);
 ```cmd
 cargo check -p dotrs --no-default-features
 cargo check -p dotrs --no-default-features --features "fs,json"
+cargo check -p dotrs --no-default-features --features "fs-watch"
 cargo check -p dotrs --no-default-features --features "standalone-runtime,fs,process,json"
 cargo check -p dotrs --no-default-features --features "encoding"
 cargo check -p dotrs --no-default-features --features "regex"

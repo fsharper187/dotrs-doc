@@ -17,7 +17,7 @@
 | 環境 | ターゲットトリプル | 構成・特徴 |
 | :--- | :--- | :--- |
 | **Windows** | `x86_64-pc-windows-msvc` | Win32 API / Winsock2 / SChannel + `rust-lld.exe` |
-| **Linux (`glibc`)** | `x86_64-unknown-linux-gnu` (WSL2 `dotrs-debian`) | Linux libc (`statx` / `futex` / `pidfd` / `getaddrinfo`) + OpenSSL 3.x |
+| **Linux (`glibc`)** | `x86_64-unknown-linux-gnu` (WSL2 `dotrs-debian`) | Linux libc (`statx` / `futex` / `pidfd` / `inotify` / `getaddrinfo`) + OpenSSL 3.x |
 | **Linux (`musl`)** | `x86_64-unknown-linux-musl` (WSL2 `dotrs-alpine`) | 軽量 `musl` 環境 + OpenSSL 3.x（`-C target-feature=-crt-static`） |
 
 * **外部クレート依存ゼロ:** `core` と `alloc` のみで動作します（ホスト側テスト起動ハーネス `tests/runner` のみ `std` を使用）。
