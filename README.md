@@ -1,50 +1,43 @@
 # dotrs ドキュメント (`dotrs-doc`)
 
-`dotrs`（外部クレート依存ゼロ・`#![no_std]` + `alloc` で構築する高速ビルド Rust 独自標準ライブラリ）の設計資料・開発ガイド・ツール取扱説明書を管理するリポジトリです。
+`dotrs`（外部クレート依存ゼロ・`#![no_std]` + `alloc`・Panic-Free・Windows / Linux 3 環境実機検証済み Rust 独自標準ライブラリ v1.0）の公式日本語リファレンスおよびコード例集リポジトリです。
 
-## 関連ディレクトリ構成（`C:\dev`）
+## ドキュメントの入口
 
-| フォルダパス | 役割 |
+* **[仕様リファレンス (`./docs/index.md`)](./docs/index.md)** — 全名前空間・公開型・定数・メソッド仕様（`.NET 11` からの仕様変更・相違点付き）
+* **[コード例辞典 (`./examples/index.md`)](./examples/index.md)** — `docs/` と 1 対 1 で対応する Panic-Free な実践コード例集
+* **導入・設計ガイド**
+  * [はじめに（導入・Cargo Features・Prelude・マクロ）](./docs/guides/getting-started.md)
+  * [設計思想と .NET 11 からの相違点](./docs/guides/design-and-differences.md)
+  * [WSL マルチ Linux 検証環境セットアップ (`cargo setup-wsl`)](./docs/guides/setup-wsl.md)
+
+## 関連リポジトリ
+
+| リポジトリ | 役割 |
 | :--- | :--- |
-| `C:\dev\dotrs` | 標準ライブラリ本体・テストランナー・開発ツールのソースコード |
-| `C:\dev\dotrs-doc` | 人間向けの取扱説明書・アーキテクチャ解説・運用手順書（本リポジトリ） |
-| `C:\dev\dotrs-spec` | AI エージェント（Antigravity）駆動開発用の絶対規約・チャンク別実装仕様書 |
+| **[`dotrs`](https://github.com/fsharper187/dotrs)** | 標準ライブラリ本体（全 6 クレート：`dotrs-pal`, `dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-net`, `dotrs`）、テストランナーおよび 3 環境実機テストスイート |
+| **`dotrs-doc`**（本リポジトリ） | 日本語仕様リファレンス、ガイドおよび実践コード例集 |
+| **`dotrs-conformance`** | `.NET 11` 標準ライブラリとの動作適合性・境界値検証スイート |
 
-## 対応プラットフォームと設計原則
+## 開発体制（AI 駆動開発について）
 
-`dotrs` は以下の **全 3 環境** において、単一ソース・警告ゼロ（`-D warnings`）・各ターゲットのライブラリ本体デバッグビルド 5.0 秒以内（Phase 1）および `[profile.release]` による極小リリースバイナリ生成・`#![no_std]` 実機動作を保証します。
+本プロジェクトは、オーナー自身によるアーキテクチャ方針・機能取捨選択・厳格な設計規約および実機テストゲートの統制のもと、すべて以下の AI ツールを用いて構築しています。
 
-| 環境 | ターゲットトリプル | 構成・特徴 |
-| :--- | :--- | :--- |
-| **Windows** | `x86_64-pc-windows-msvc` | Win32 API / Winsock2 / SChannel + `rust-lld.exe` |
-| **Linux (`glibc`)** | `x86_64-unknown-linux-gnu` (WSL2 `dotrs-debian`) | Linux libc (`statx` / `futex` / `pidfd` / `inotify` / `getaddrinfo`) + OpenSSL 3.x |
-| **Linux (`musl`)** | `x86_64-unknown-linux-musl` (WSL2 `dotrs-alpine`) | 軽量 `musl` 環境 + OpenSSL 3.x（`-C target-feature=-crt-static`） |
+* **要件整理・仕様策定・詳細チャンク設計：** Gemini チャット (Carbon High)
+* **ソースコード生成・テスト実装・ドキュメント同期：** Antigravity (Orchestrator: Gemini 4 Carbon High) および Gemini チャット (Carbon High)
 
-* **外部クレート依存ゼロ:** `core` と `alloc` のみで動作します（ホスト側テスト起動ハーネス `tests/runner` のみ `std` を使用）。
-* **OS 依存処理と `unsafe` の完全隔離:** OS API・システムコール・FFI 呼び出しはすべて下位層 `dotrs-pal` に閉じ込め、上位 5 クレート（`dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-net`, `dotrs`）および `tests/suite` では `#![forbid(unsafe_code)]` と OS 条件分岐ゼロを徹底しています。
-* **Cargo `features` 分離と `cdylib` 不要リンク排除:** `default-features = false` を用いることで、`cdylib`（`.dll` / `.so`）や非通信 CLI バイナリから `#[global_allocator]`・C ABI スタブおよび通信系ネイティブライブラリ（`ws2_32` / `secur32` / `crypt32` / `libssl` / `libcrypto`）や暗号クレート（`dotrs-crypto`）の混入を完全に排除できます。
+## ライセンスと派生プロジェクトの方針
 
-## 3 環境一括ビルド計測・実機テスト (`cargo test-all`)
+* **本リポジトリ（`dotrs-doc`）および `dotrs` 本体：** ソースコードおよびドキュメントは [MIT License](./LICENSE) の下で公開しています。`dotrs` 本体における公開標準仕様や MIT 互換 OSS の参照帰属については `dotrs` リポジトリの `THIRD-PARTY-NOTICES.md` を参照してください。
+* **派生プロジェクト群：** `dotrs` を基盤として別リポジトリで開発・展開する拡張ライブラリ、上位フレームワーク、アプリケーション群（数学/幾何、圧縮・アーカイブ、サーバー・バッチ基盤、データベース接続、GUI・音声基盤、高速テキストエディタ等）については、独自ライセンスまたは商用デュアルライセンス（有償ライセンス契約を含む）で提供する場合があります。
 
-初回のみ Windows 側から WSL2 検証環境（`dotrs-debian` および `dotrs-alpine`）を構築したうえで、`cargo test-all` を実行します。
+## コントリビューション・権利帰属に関する方針
 
-```cmd
-cargo setup-wsl
-cargo test-all
-```
+本プロジェクトは開発者自身の用途のために構築しているライブラリおよびドキュメントであり、サプライチェーン安全性の維持および著作権の単一性（オーナー単独での完全な権利保持、ならびに将来の商用ライセンス提供・リポジトリ権限を含む権利譲渡等の契約柔軟性）を確保するため、**外部からの Pull Request（コードおよび文書の提供）は受け付けておりません**。
 
-* **Windows 側からの実行 (`cargo test-all`):**
-  1. **Stage 1 (`Windows MSVC`):** Phase 1（全 6 ライブラリ `.rlib` 一括ビルド上限 5.0 秒）と Phase 2（`dotrs-test-suite` バイナリ別枠計測・参考上限 10.0 秒）を分離計測したうえで、実機バイナリの引数・環境変数・標準入出力パイプ・暗号・ネットワーク・TLS・HTTP・JSON・プロセス制御テストを実行します。
-  2. **Stage 2 (`dotrs-debian` / `glibc`) および Stage 3 (`dotrs-alpine` / `musl`):** `target/wsl-env.json`（未生成時は既定値）を参照し、WSL ウォームアップ後に Linux ネイティブキャッシュ（`CARGO_TARGET_DIR=/home/dotrs/.cache/dotrs-target`）を用いて同じ 2 段階ビルド計測（Phase 1 ライブラリ各 5.0 秒以内 / Phase 2 スイート別枠）と実機検証を一括実行します。
-* **WSL Linux シェル内からの直接実行:**
-  `dotrs-debian` または `dotrs-alpine` のシェル内からも同様に自環境のビルド計測と実機テストを実行できます。
+包括的な商用契約や権利譲渡等に関する個別のご相談がある場合は、GitHub アカウント経由でご連絡ください。
 
-  ```sh
-  CARGO_TARGET_DIR=/home/dotrs/.cache/dotrs-target cargo test-all
-  ```
+## 免責事項・商標について
 
-## ドキュメント目次
-
-* [`dotrs_doc.md`](dotrs_doc.md) — `dotrs` 標準ライブラリ全体概要・クレート階層・クロスプラットフォーム利用ガイド
-* [`setup_wsl.md`](setup_wsl.md) — `dotrs-setup-wsl`（WSL 軽量マルチ Linux 環境 `dotrs-debian` / `dotrs-alpine` 診断・自動構築ツール）取扱説明書
-* [`gen_tables.md`](gen_tables.md) — `dotrs-gen-tables`（`dotrs` 製・定数ページテーブル機械生成・検証 CLI ツール）取扱説明書
+* 本プロジェクトは個人の独立した研究開発プロジェクトであり、Microsoft Corporation とは一切関係ありません（提携、承認、後援、支援等を受けたものではありません）。記載されている `.NET`、`C#`、`Windows` 等の名称は、米国 Microsoft Corporation の米国およびその他の国における登録商標または商標です。
+* 本プロジェクトは Google LLC とも提携・承認等の関係にはありません。記載されている `Gemini` および関連ツール名称は Google LLC の商標です。
