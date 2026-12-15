@@ -14,6 +14,10 @@ fn parse_uris() -> Result<(), UriError> {
     let uri = Uri::parse("HTTPS://Example.COM:8443/api/v1/items?page=2#top")?;
     Console::write_line(&format!("正規化後: {uri}"));
 
+    // RFC 3986 §3.2.3 に基づき空ポートはポート省略と同等に正規化
+    let empty_port = Uri::parse("http://example.com:/")?;
+    Console::write_line(&format!("空ポート正規化: {empty_port} (port={:?})", empty_port.port()));
+
     // 制御文字や未エンコード空白は InvalidCharacter で拒否
     if let Err(err) = Uri::parse("http://example.com/test\r\nEvil: 1") {
         Console::write_line(&format!("拒否されました: {err}"));

@@ -12,7 +12,7 @@ RFC 3986 に基づく正規化済みの絶対 URI（`scheme://[userinfo@]host[:p
 > **`.NET 11` からの仕様変更・相違点**
 > * **絶対 URI 専用と相対解決：** `dotrs` の `Uri` は常に `scheme://` を持つ絶対 URI のみを保持します（`.NET` の `UriKind.Relative` に相当する単体インスタンスはありません）。相対参照を解決するには基準となる `Uri` に対して [`resolve`](#resolve) を呼び出します。
 > * **例外廃止とインジェクション対策：** `UriFormatException` の代わりに [`UriError`](./types/UriError.md) を返します。入力に制御文字や空白（`0x00..=0x20`, `0x7F`、CRLF を含む）が含まれる場合は入口で `UriError::InvalidCharacter` として遮断します。
-> * **正規化とホスト取得の使い分け：** スキーム名およびホスト名（IPv6 の 16 進数を含む）は ASCII 小文字へ正規化され、空のパスは `"/"` になります。[`host`](#host) は IPv6 の `[` `]` を除いた文字列（DNS・TCP・TLS SNI 用）を返し、[`host_header`](#host_header) は `[` `]` を保持したままスキーム既定ポート（`http`/`ws` = 80, `https`/`wss` = 443, `ftp` = 21）を除去した HTTP/1.1 `Host` ヘッダ用スライスをゼロコピーで返します。
+> * **正規化とホスト取得の使い分け：** スキーム名およびホスト名（IPv6 の 16 進数を含む）は ASCII 小文字へ正規化され、空のパスは `"/"` になります。また RFC 3986 §3.2.3（`port = *DIGIT`）および `.NET 11` に準拠し、コロン直後の空ポート（例：`"http://example.com:/"` や `"http://[::1]:/"`）はエラーにせずポート省略と同等に正規化（`:` 除去・`port() == None`）します。[`host`](#host) は IPv6 の `[` `]` を除いた文字列（DNS・TCP・TLS SNI 用）を返し、[`host_header`](#host_header) は `[` `]` を保持したままスキーム既定ポート（`http`/`ws` = 80, `https`/`wss` = 443, `ftp` = 21）を除去した HTTP/1.1 `Host` ヘッダ用スライスをゼロコピーで返します。
 > * **ローカルファイルパス変換：** [`from_file_path`](#from_file_path) および [`to_file_path`](#to_file_path) により、Windows ドライブパス・UNC パス・POSIX 絶対パスと `file://` URI を相互変換できます。
 
 ## 実装トレイト
@@ -62,7 +62,7 @@ RFC 3986 に基づく正規化済みの絶対 URI（`scheme://[userinfo@]host[:p
 pub fn parse(input: &str) -> Result<Self, UriError>
 ```
 
-文字列から絶対 URI を解析・正規化して `Uri` を構築します。スキーム名とホスト名は ASCII 小文字へ正規化され、パスが空の場合は `"/"` が補完されます。
+文字列から絶対 URI を解析・正規化して `Uri` を構築します。スキーム名とホスト名は ASCII 小文字へ正規化され、パスが空の場合は `"/"` が補完され、RFC 3986 §3.2.3 に基づきコロン直後の空ポート（例：`"http://example.com:/"`）はポート省略と同等に正規化されます。
 
 * **引数：** `input`（解析対象の絶対 URI 文字列）
 * **戻り値：** 正規化済みの `Ok(Uri)`、または `Err(UriError)`
@@ -73,7 +73,7 @@ pub fn parse(input: &str) -> Result<Self, UriError>
   * スキーム先頭が ASCII 英字でない、または残りに英数字・`+`・`-`・`.` 以外を含む場合：`UriError::InvalidScheme`
   * `"file"` 以外のスキームでホスト部が空の場合：`UriError::EmptyHost`
   * ブラケットなしの IPv6 表記、不正な IPv6 構文、または不正な `[` `]` が含まれる場合：`UriError::InvalidHost`
-  * ポート部が空、または `u16`（`0..=65535`）として解釈できない場合：`UriError::InvalidPort`
+  * `:` の後の空でないポート文字列が `u16`（`0..=65535`）として解釈できない場合：`UriError::InvalidPort`
 
 ### from_file_path
 [コード例を見る](../../examples/System/Uri.md#from_file_path)
@@ -247,7 +247,7 @@ DNS 解決・TCP 接続・TLS SNI にそのまま渡せるホスト名を返し�
 pub const fn port(&self) -> Option<u16>
 ```
 
-URI 文字列に明示的に指定されていたポート番号を返します。既定ポートであっても、元 URI に記載がなければ `None` を返します。
+URI 文字列に明示的に指定されていたポート番号を返します。既定ポートであっても元 URI に記載がなければ `None` を返し、RFC 3986 §3.2.3 に準拠して空ポート指定（`"http://example.com:/"`）もポート未指定として `None` へ正規化されます。
 
 * **引数：** なし（`&self`）
 * **戻り値：** 明示指定ポートがある場合は `Some(u16)`、未指定時は `None`

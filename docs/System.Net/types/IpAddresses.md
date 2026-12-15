@@ -13,6 +13,8 @@
 > * **ヒープ確保不要の値型（`Copy`）とファミリ型安全：** .NET の `IPAddress` と `IPEndPoint` はクラス（参照型）であり単一型で IPv4 / IPv6 の双方を表しますが、`dotrs` ではスタック上で完結する `Copy` 値型を採用し、`Ipv4Addr` / `Ipv6Addr` および `SocketAddrV4` / `SocketAddrV6` として型レベルで分離しています。両者を統一的に扱う場合は列挙型 `IpAddr` / `SocketAddr` を使用します。
 > * **例外なしのパース（`FromStr` -> `Result<_, AddrParseError>`）：** `IPAddress.Parse` や `IPEndPoint.Parse` に相当する操作は Rust の `str::parse`（`FromStr`）で行い、失敗時は例外を送出せず `Err(AddrParseError)` を返します。
 > * **不変な値型・可変セッタの併用：** `SocketAddr` 等のポートや IP アドレス変更には `set_ip` / `set_port` を使用するか、新しい値を生成します。
+> * **BSD 由来省略 IPv4 表記の拒否（SSRF 対策）：** `.NET 11`（`IPAddress.TryParse`）は `"1.2.3"` のような省略 IPv4 表記を `"1.2.0.3"` として受理しますが、`dotrs`（`IpAddr` / `Ipv4Addr`）はセキュリティ上の曖昧さおよび SSRF 脆弱性を排除するため標準的な 4 オクテット 10 進表記（`a.b.c.d`）のみを受理し、省略表記をエラー（`Err(AddrParseError)`）として拒否します。
+> * **ソケットアドレスの `:port` 明示および IPv6 `[addr]:port` 必須：** `.NET 11`（`IPEndPoint.TryParse`）は `"127.0.0.1"` や `"[::1]"` のようにポートを省略するとポート `0` を自動補完し、角括弧なしの `"::1:8080"` もポート `0` の IPv6 アドレスとして解釈しますが、`dotrs`（`SocketAddr` / `SocketAddrV4` / `SocketAddrV6`）は誤解釈防止のため常に `:port` の明示および IPv6 の角括弧付き `[addr]:port` 形式を必須とし、これらをエラー（`Err(AddrParseError)`）として拒否します。
 
 ---
 

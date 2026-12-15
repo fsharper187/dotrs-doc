@@ -417,7 +417,7 @@ pub fn checked_add(self, rhs: Self) -> Option<Self>
   * `self` — 被加数
   * `rhs: Self` — 加数
 * **戻り値：** 加算結果（96 bit 整数部オーバーフロー時は `None`）
-* **境界挙動：** `Decimal::MAX.checked_add(Decimal::new(4, 1)?)` は `ToEven` 丸めにより `Some(Decimal::MAX)` となりますが、`0.5` 以上を加えると丸め上げ後に 96 bit を超過するため `None` になります。同値異符号の加算結果が `0` になった場合は大きい方のスケールを保持した正のゼロを返します。
+* **境界挙動：** `Decimal::MAX.checked_add(Decimal::new(4, 1)?)` は `ToEven` 丸めにより `Some(Decimal::MAX)` となりますが、`0.5` 以上を加えると丸め上げ後に 96 bit を超過するため `None` になります。ゼロ同士の加算（`0.00 - 0` 等の減算を含む）および同値異符号の加算結果が `0` になった場合は、大きい方のスケール（`lhs.scale().max(rhs.scale())`）を保持した正のゼロを返します。
 
 ### checked_sub
 
@@ -586,7 +586,7 @@ pub fn trunc(&self) -> Self
 `0` 方向へ切り捨てた整数部を返します（`round_with_mode(0, MidpointRounding::ToZero)`）。
 
 * **引数：** `&self`
-* **戻り値：** 切り捨てられた整数値（例：`-2.75 -> -2`）
+* **戻り値：** 切り捨てられた整数値（例：`-2.75 -> -2`）。スケール付きゼロ（`0.00`）に対しては `.NET 11` の `decimal.Truncate` と同様にスケール `0` の `0` を返します。
 
 ### floor
 
@@ -599,7 +599,7 @@ pub fn floor(&self) -> Self
 負の無限大方向へ切り下げた最大の整数を返します（`round_with_mode(0, MidpointRounding::ToNegativeInfinity)`）。
 
 * **引数：** `&self`
-* **戻り値：** `self` 以下の最大整数（例：`-2.75 -> -3`）
+* **戻り値：** `self` 以下の最大整数（例：`-2.75 -> -3`）。スケール付きゼロ（`0.00`）に対してはスケール `0` の `0` を返します。
 
 ### ceil
 
@@ -612,7 +612,7 @@ pub fn ceil(&self) -> Self
 正の無限大方向へ切り上げた最小の整数を返します（`round_with_mode(0, MidpointRounding::ToPositiveInfinity)`）。
 
 * **引数：** `&self`
-* **戻り値：** `self` 以上の最小整数（例：`-2.75 -> -2`, `2.1 -> 3`）
+* **戻り値：** `self` 以上の最小整数（例：`-2.75 -> -2`, `2.1 -> 3`）。スケール付きゼロ（`0.00`）に対してはスケール `0` の `0` を返します。
 
 ### fract
 
@@ -625,7 +625,7 @@ pub fn fract(&self) -> Self
 小数部（`self - self.trunc()`）を返します。
 
 * **引数：** `&self`
-* **戻り値：** `self` の符号を保つ小数部（例：`-2.75 -> -0.75`）
+* **戻り値：** `self` の符号を保つ小数部（例：`-2.75 -> -0.75`）。スケール付きゼロ（`0.00`）に対しては `.NET 11` の `d - decimal.Truncate(d)` と同様に元のスケールを保持した `0.00` を返します。
 
 ### to_i64
 
