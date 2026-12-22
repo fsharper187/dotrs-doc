@@ -7,6 +7,7 @@
 * **必要な Cargo Feature：** `net`
   * HTTPS 通信（`https://`）や TLS 設定を利用する場合は `tls` Feature（`net` を含みます）を有効にしてください。
   * JSON 送受信ヘルパー（`from_json` / `get_json` / `post_json` 等）を利用する場合は `json` Feature を有効にしてください。
+  * `compression` Feature を併用する場合は、[`HttpCompression`](../System.IO.Compression/HttpCompression.md)（`HttpClientBuilderCompressionExt` 等）で `gzip` / `deflate` / `zstd` の自動展開を一括登録できます。
 * **prelude 再公開：** `net` Feature 有効時、`use dotrs::prelude::*;` により `ContentDecoder`, `HttpClient`, `HttpClientBuilder`, `HttpContent`, `HttpError`, `HttpHeaders`, `HttpMethod`, `HttpProxy`, `HttpRequestMessage`, `HttpResponseMessage`, `HttpResponseStream`, `HttpResult`, `HttpRetryPolicy`, `HttpStatusCode`, `HttpVersion`, `MultipartFormDataContent`, `StreamContent` がインポートされます。`Http1Options`, `BodyFraming`, `HttpRequestHead`, `HttpResponseHead`, `HeaderValues`, `ContentDecoderFactory`, および HTTP/1.1 ワイヤ I/O 関数群は `use dotrs::System::Net::Http::*;` 等でインポートしてください。
 
 > [!NOTE]

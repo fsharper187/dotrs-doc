@@ -10,7 +10,7 @@
 
 > [!NOTE]
 > **`.NET 11` からの仕様変更・相違点**
-> * **外部依存ゼロを保つプラガブル設計：** .NET の `SocketsHttpHandler.AutomaticDecompression` はランタイム組み込みの GZip/Deflate/Brotli デコーダを使用しますが、`dotrs` 本体は外部クレート依存ゼロを維持するため展開アルゴリズムを内蔵せず、`HttpClientBuilder::register_content_decoder` 経由で `ContentDecoder` 実装を登録する方式を採用しています。
+> * **外部依存ゼロを保つプラガブル設計：** .NET の `SocketsHttpHandler.AutomaticDecompression` はランタイム組み込みの GZip/Deflate/Brotli デコーダを使用しますが、`dotrs-net` 単体は圧縮クレート非依存を保ち、展開アルゴリズムを内蔵せず `HttpClientBuilder::register_content_decoder` 経由で `ContentDecoder` 実装を登録する方式を採用しています。なお、`dotrs` ファサードで `net` と `compression` の両 Feature が有効な場合は、[`System::IO::Compression`](../../System.IO.Compression/HttpCompression.md) に標準 4 デコーダ（`GZipContentDecoder`, `DeflateContentDecoder`, `ZLibContentDecoder`, `ZstandardContentDecoder`）および `HttpClientBuilderCompressionExt` / `register_all_decoders` が合流公開されます。
 > * **`Accept-Encoding` と `Content-Encoding` の自動連携：** `auto_decompress` が有効（既定 `true`）かつ 1 つ以上のデコーダが登録されている場合、リクエストに `Accept-Encoding` と `Range` のいずれも未指定であれば登録済みエンコーディング名（小文字正規化）をカンマ区切りで `Accept-Encoding` に自動付与します。レスポンス受信時は `HEAD`・成功 `CONNECT`・1xx・204・304 を除き、`Content-Encoding` に含まれる全エンコーディング（`identity` を除く）が登録済みの場合に限り逆順（外側から内側へ）の展開パイプラインを構築し、成功時に `Content-Encoding` と `Content-Length` をレスポンスヘッダーから自動削除します。未登録エンコーディングが含まれる場合は生バイト列とヘッダーをそのまま保持します。
 > * **登録名の検証：** 登録時のエンコーディング名は HTTP トークン文字のみ許可され（空文字列・空白・カンマ・CRLF 等は `HttpError::InvalidHeader`）、`"identity"` の上書き登録も `HttpError::InvalidHeader` で拒否されます。
 > * **解凍爆弾（Decompression Bomb）防御：** 展開パイプラインの合計出力バイト数は `Http1Options::max_response_body_bytes` で監視され、上限を超過すると一括受信では `HttpError::BodyTooLarge`、ストリーミング受信（[`HttpResponseStream`](./HttpResponseStream.md)）では `IoErrorKind::InvalidData` で即座に遮断します。

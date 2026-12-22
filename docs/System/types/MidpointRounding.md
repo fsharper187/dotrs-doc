@@ -46,5 +46,5 @@ pub enum MidpointRounding {
 
 * [`Decimal::round_with_mode`](../Decimal.md#round_with_mode)
 * [`Decimal::checked_div_with_rounding`](../Decimal.md#checked_div_with_rounding)
-* [`Math::round_with_mode`](../Math.md#math_round_with_mode)
-* [`MathF::round_with_mode`](../Math.md#mathf_round_with_mode)
+* [`Math::round_with_mode`](../Math.md#round_with_mode)
+* [`MathF::round_with_mode`](../MathF.md#round_with_mode)

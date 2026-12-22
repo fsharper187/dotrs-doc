@@ -12,7 +12,8 @@
 | Random | [Random](./Random.md) | [仕様](../../docs/System/Random.md) | Xoshiro256** 疑似乱数、シャッフル、要素選択、ランダム文字列、CSPRNG |
 | Convert | [Convert](./Convert.md) | [仕様](../../docs/System/Convert.md) | Base64、URL 安全 Base64Url、Hex のエンコード・デコード |
 | Decimal | [Decimal](./Decimal.md) | [仕様](../../docs/System/Decimal.md) | 厳密 10 進演算、`checked_*` / `saturating_*`、5 種の丸めモード、文字列パース |
-| Math / MathF | [Math](./Math.md) | [仕様](../../docs/System/Math.md) | `f64` / `f32` 定数、符号・切り上げ/切り下げ・丸め・平方根（`const fn`） |
+| Math | [Math](./Math.md) | [仕様](../../docs/System/Math.md) | `f64` 定数、丸め・平方根・FMA・IEEE 754 操作・整数補助・三角/指数/対数/双曲線関数 |
+| MathF | [MathF](./MathF.md) | [仕様](../../docs/System/MathF.md) | `f32` 定数、丸め・平方根・FMA・IEEE 754 操作・三角/指数/対数/双曲線関数 |
 | Version | [Version](./Version.md) | [仕様](../../docs/System/Version.md) | 2〜4 要素数値バージョンの生成、順序比較、文字列パース |
 | SemVer | [SemVer](./SemVer.md) | [仕様](../../docs/System/SemVer.md) | SemVer 2.0.0 パース、プレリリース優先順位、ビルドメタデータ、互換判定 |
 | Uri | [Uri](./Uri.md) | [仕様](../../docs/System/Uri.md) | 絶対 URI 解析、相対参照解決、パーセント変換、`file://` パス相互変換 |

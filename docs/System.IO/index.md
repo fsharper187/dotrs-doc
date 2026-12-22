@@ -11,7 +11,7 @@
 * **prelude 再公開：** `use dotrs::prelude::*;` により常時 `AsPath`, `AsyncRead`, `AsyncWrite`, `BufRead`, `BufReader`, `BufWriter`, `Cursor`, `IoError`, `IoErrorKind`, `IoResult`, `Path`, `PathBuf`, `Read`, `Seek`, `SeekFrom`, `SliceCursor`, `Write` がインポートされます。`feature = "fs"` 有効時は `Directory`, `File`, `FileMetadata`, `PollingWatcher`, `TempDir`, `TempDirectory`, `TempFile` が、`feature = "fs-watch"` 有効時は `FileSystemWatcher` が追加でインポートされます。
 
 > [!NOTE]
-> `MAIN_SEPARATOR` は [`Path`](./Path.md) ページ、`TempDir` エイリアスは [`TempDirectory`](./TempDirectory.md) ページに収録しています。`IoError`, `PathBuf`, `FileMetadata`, `FileType`, `DirEntry`, `FileLockGuard`, `WalkOptions` 等の補助型・オプション型・入出力トレイトは、各主役ページ内のリンク先から参照できます。また非暗号チェックサム（`Crc32`, `XxHash64`）は別名前空間 [`System.IO.Hashing`](../System.IO.Hashing/index.md) に配置しています。
+> `MAIN_SEPARATOR` は [`Path`](./Path.md) ページ、`TempDir` エイリアスは [`TempDirectory`](./TempDirectory.md) ページに収録しています。`IoError`, `PathBuf`, `FileMetadata`, `FileType`, `DirEntry`, `FileLockGuard`, `WalkOptions` 等の補助型・オプション型・入出力トレイトは、各主役ページ内のリンク先から参照できます。また非暗号チェックサム（`Crc32`, `XxHash64`）は別名前空間 [`System.IO.Hashing`](../System.IO.Hashing/index.md)、圧縮・ZIP 機能は [`System.IO.Compression`](../System.IO.Compression/index.md)（`compression` Feature）、TAR アーカイブ機能は [`System.Formats.Tar`](../System.Formats.Tar/index.md)（`compression` Feature）に配置しています。
 
 ## 収録型一覧
 

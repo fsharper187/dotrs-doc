@@ -11,7 +11,7 @@
 | 項目 | `.NET 11` | `dotrs` の設計 |
 | :--- | :--- | :--- |
 | 依存基盤 | .NET ランタイム (CLR / GC) | `#![no_std]` + `alloc`（外部クレート依存ゼロ・Rust Edition 2024） |
-| `unsafe` と OS 境界 | `DllImport` / `LibraryImport` 等が各所に存在 | OS API・FFI・`unsafe` は最下層 `dotrs-pal` に完全隔離し、上位 5 クレート（`dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-net`, `dotrs`）は `#![forbid(unsafe_code)]` と OS 条件分岐ゼロを強制 |
+| `unsafe` と OS 境界 | `DllImport` / `LibraryImport` 等が各所に存在 | OS API・FFI・`unsafe` は最下層 `dotrs-pal` に完全隔離し、上位 10 クレート（`dotrs-math`, `dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-toml`, `dotrs-yaml`, `dotrs-xml`, `dotrs-compression`, `dotrs-net`, `dotrs`）は `#![forbid(unsafe_code)]` と OS 条件分岐ゼロを強制 |
 | プリミティブ型 | `Int32`, `Int64`, `Double`, `Boolean` 等 | エイリアス型は設けず、Rust 標準プリミティブ（`i32`, `i64`, `f64`, `bool` 等）を使用。構造体・列挙型は `PascalCase`（`Decimal`, `Guid`, `JstDateTime` 等）に統一 |
 
 ---
@@ -32,6 +32,11 @@
 | 正規表現 | [`RegexError` / `RegexErrorKind`](../System.Text.RegularExpressions/types/RegexError.md) | 構文エラー・ネスト上限超過・非対応機能検出 |
 | 暗号プリミティブ | [`CryptoError` / `CryptoErrorKind` / `CryptoResult<T>`](../System.Security.Cryptography/types/CryptoError.md) | 秘密鍵データを漏らさない固定静的メッセージ・AEAD 認証失敗 |
 | 非同期キャンセル / タイムアウト | [`OperationCanceledError`](../System.Threading/types/OperationCanceledError.md) / [`TimeoutError`](../System.Threading/types/TaskCombinatorTypes.md) | `CancellationToken` 中断、`Task::with_timeout` |
+| 数学・線形代数・多倍長整数 | [`MathError` / `MathErrorKind`](../System/types/MathError.md) | `try_clamp`、特異行列分解、多倍長整数パース・ゼロ除算 |
+| TOML 解析・編集・直列化 | [`TomlError` / `TomlErrorKind` / `TomlResult<T>`](../System.Text.Toml/types/TomlError.md) | 構文・日時・重複キー・パス・クォータ超過・位置/キーパス付き報告 |
+| YAML 解析・編集・直列化 | [`YamlError` / `YamlErrorKind` / `YamlResult<T>`](../System.Text.Yaml/types/YamlError.md) | 構文・循環エイリアス・タグ・マージ・クォータ超過・位置/キーパス付き報告 |
+| XML 解析・編集・XPath | [`XmlError` / `XmlErrorKind` / `XmlResult<T>`](../System.Xml/types/XmlError.md) | 整形式・DTD/XXE 遮断・符号化不一致・クォータ超過・位置/パス付き報告 |
+| 圧縮・展開・アーカイブ | [`CompressionError` / `CompressionErrorKind` / `CompressionResult<T>`](../System.IO.Compression/types/CompressionError.md) | データ破損・チェックサム不一致・辞書不一致・Zip Bomb/危険パス遮断 |
 | 各種パーサー・変換 | [`DecimalParseError`](../System/types/DecimalParseError.md), [`VersionParseError`](../System/types/VersionParseError.md), [`ConvertError`](../System/types/ConvertError.md), [`UriError`](../System/types/UriError.md), [`IpNetworkError`](../System.Net/types/IpNetworkError.md), [`CsvError`](../System.Text.Csv/types/CsvError.md), [`KeyValueError`](../System.Text/types/KeyValueError.md) | フォーマット解析エラー |
 
 * **演算子・汎用乱数の安全なフォールバックと厳密検査版（`checked_*` / `try_*`）：**
@@ -110,16 +115,34 @@
 
 ---
 
-## 9. 暗号・TLS 境界と別リポジトリへの機能分離方針
+## 9. v1.1 〜 v1.2 で確立した 5 大設計原則
+
+1. **Pure Safe Rust による 3 環境 0 ULP 決定論的浮動小数点数学（`dotrs-math`）**
+   * `libm` やプラットフォーム依存の C 数学ライブラリを一切リンクせず、厳密ソフトウェア FMA、倍精度拡張演算（HiLo）、および Cody-Waite / Payne-Hanek 多倍長区間縮小を `#![forbid(unsafe_code)]` で実装しています。
+   * Windows MSVC・Linux `glibc`・Linux `musl` の全 3 環境間で浮動小数点演算結果がビット単位で一致する決定論性を担保し、[`System::Math`](../System/Math.md) / [`System::MathF`](../System/MathF.md) フルセットおよび [`System::Numerics`](../System.Numerics/index.md) 全 10 型を提供します。
+2. **`System::Text` 直列化統一と 2 層無損失ドキュメントアーキテクチャ**
+   * テキスト系フォーマットは `dotrs::System::Text::{Json, Csv, KeyValueText, Toml, Yaml}` へ統一配置し、バイナリコンテナは `dotrs::System::Formats::Tar` へ分離しています。
+   * [`Toml`](../System.Text.Toml/index.md) / [`Yaml`](../System.Text.Yaml/index.md) / [`Xml`](../System.Xml/index.md) では、「第 1 層：高速な値モデル・ストリーミング変換」と「第 2 層：コメント・空白・インデント・改行・BOM 等の装飾を保持して 1 バイト一致の無損失往復と部分編集を行う Document モデル（`TomlDocument`, `YamlDocument`, `YamlDocumentStream`, `XDocument::parse_lossless`）」の 2 層設計を採用しています。
+3. **非 LINQ 方針による単一 `dotrs::System::Xml` 統合**
+   * Rust ではイテレータ標準基盤が充実しているため `.NET` の `System.Xml.Linq` 相当の別名前空間は設けず、第 1 層（`XmlReader` / `XmlWriter` / `XmlConvert`）と第 2 層（`XDocument` / `XElement` / `XName` / XPath サブセット / 無損失往復）を単一の [`dotrs::System::Xml`](../System.Xml/index.md) 名前空間へ統合しています。
+4. **日本語レガシー文字コード自動判別・5 段階 ZIP 文字化け復元・NFD 3 モード制御**
+   * [`System::Xml`](../System.Xml/index.md) は `xml` Feature に `encoding` を自動連携し、BOM・XML 宣言から `UTF-8` / `UTF-16` / `Shift_JIS` / `EUC-JP` / `ISO-2022-JP` 等を自動判別します。
+   * [`System::IO::Compression`](../System.IO.Compression/index.md) および [`System::Formats::Tar`](../System.Formats.Tar/index.md) では、旧 Windows 互換の `ZipTextEncoding::LegacyJapaneseDual` 出力、5 段階のアーカイブ名文字化け自動復元、および単独の濁点・半濁点を誤合成せずに macOS 由来の結合濁点を吸収する [`UnicodeNameNormalization`](../System.IO.Compression/types/ExtractOptions.md) 3 モード（`Auto`, `ComposeVoicedMarks`, `Preserve`）を備えています。
+5. **クォータ・XXE・Zip Slip 遮断によるゼロトラスト防御**
+   * 非信頼入力からの DoS / 脆弱性を防ぐため、[`TomlQuota`](../System.Text.Toml/types/TomlQuota.md)、[`YamlQuota`](../System.Text.Yaml/types/YamlQuota.md)（エイリアス展開爆弾・深さ・ノード数制限）、[`XmlQuota`](../System.Xml/types/XmlQuota.md) および既定 `DtdPolicy::Prohibit`（XXE / Billion Laughs 完全遮断）、[`ArchiveQuota`](../System.IO.Compression/types/ArchiveQuota.md)（展開後サイズ・圧縮比制限・Zip Slip 防止・展開先親ディレクトリのシンボリックリンク検査）を標準装備しています。
+
+---
+
+## 10. 暗号・TLS 境界と別リポジトリへの機能分離方針
 
 * **暗号実装 (`dotrs-crypto` / `System::Security::Cryptography`)：**
   * 外部暗号ライブラリや OpenSSL に依存しない Pure Safe Rust 実装であり、秘密比較 `fixed_time_eq`、DSE 抑止付きゼロ消去 `Zeroizing<T>` / `zeroize_bytes`、S-Box テーブル参照ゼロのビットスライス AES-GCM、復号認証タグ失敗時の呼び出し元バッファ即座ゼロクリアを標準装備しています。
-  * OS CSPRNG 失敗時は疑似乱数へフォールバックせず、バッファをゼロ消去して `CryptoErrorKind::RandomGenerationFailed` を返します。
+  * OS CSPRNG（`bcrypt.dll` / `getrandom`）失敗時は疑似乱数へフォールバックせず、バッファをゼロ消去して `CryptoErrorKind::RandomGenerationFailed` を返します（TLS 系ライブラリを一切リンクしないため `offline` メタ Feature に含まれます）。
   * レガシー互換専用の `Sha1` / `HmacSha1` / `Pbkdf2::pbkdf2_hmac_sha1` は WebSocket ハンドシェイク等との互換限定で提供しています。
+* **HTTP 自動解凍ブリッジの疎結合構成：**
+  * `dotrs-net` 単体は圧縮クレート非依存のまま [`ContentDecoder`](../System.Net.Http/types/ContentDecoder.md) トレイトフックのみを持ち、`dotrs` ファサードで `compression` と `net` の両 Feature が有効な場合のみ、[`System::IO::Compression`](../System.IO.Compression/HttpCompression.md) へ標準 4 デコーダ（`gzip`, `deflate`, `zlib`, `zstd`）および `HttpClientBuilderCompressionExt` が合流公開されます。
 * **高速ビルド（5.0 秒ゲート）維持のための別リポジトリ分離境界：**
-  以下の大規模または特定用途向け領域は `dotrs` 本体から意図的に分離し、必要に応じて別リポジトリから組み合わせて利用する設計です。
-  * **超越関数・ベクトル/行列（`System.Numerics` 相当）：** `dotrs-math`（本体 `Math`/`MathF` は IEEE 754 基本丸め・平方根のみ）
-  * **各種圧縮（`zip`, `tar`, `gz`, `zstd`, `zlib`）：** `dotrs-compression`（`dotrs::System::Net::Http::ContentDecoder` トレイトフック経由で `HttpClient` へ差し込み可能）
+  `dotrs-math`・`dotrs-toml`・`dotrs-yaml`・`dotrs-xml`・`dotrs-compression` は v1.1 〜 v1.2 で本体ワークスペース（全 11 クレート）へ統合されました。以下の大規模または特定用途向け領域は引き続き `dotrs` 本体から分離し、必要に応じて別リポジトリから組み合わせて利用する設計です。
   * **拡張暗号・JWT（RSA, SHA-3, Argon2id, PQC）：** `dotrs-crypto-ext` / `dotrs-jwt`
   * **ローカル IPC（`NamedPipe` / `UnixDomainSocket`）・シリアル通信：** `dotrs-ipc` / `dotrs-serial`
-  * **サーバー/バッチ/DB/XML 等の上位フレームワーク：** `dotrs-kestrel` / `dotrs-webjob` / `dotrs-sqlclient` / `dotrs-xml` 等
+  * **サーバー/バッチ/DB/GUI 等の応用フレームワーク：** `dotrs-kestrel` / `dotrs-webjob` / `dotrs-sqlclient` / `dotrs-gui` / `dotrs-audio` 等

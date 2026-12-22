@@ -2,7 +2,7 @@
 
 # System
 
-`dotrs::System` 名前空間は、コンソール入出力・プロセス環境・一意識別子・乱数・バイナリ/テキスト変換・10 進固定小数点・基本数学・バージョン表現・URI 解析および日時・暦計算といった中核ユーティリティ群を提供します。
+`dotrs::System` 名前空間は、コンソール入出力・プロセス環境・一意識別子・乱数・バイナリ/テキスト変換・10 進固定小数点・初等・超越数学・バージョン表現・URI 解析および日時・暦計算といった中核ユーティリティ群を提供します。
 
 * **Rust パス：** `dotrs::System`（主要な型は `dotrs::prelude` にも再公開されています）
 * **Cargo Feature：** [`Uri`](./Uri.md) および [`UriBuilder`](./UriBuilder.md) は `net` Feature（`json` 連携を伴う [`Decimal`](./Decimal.md) の一部トレイト実装は `json` Feature）が必要ですが、それ以外の機能はすべて常時有効です。
@@ -19,7 +19,8 @@
 | [Random](./Random.md) | `dotrs::System::Random` | `System.Random` | なし（常時有効） | Xoshiro256** 疑似乱数、シャッフル・選択・文字列生成、CSPRNG 静的メソッド |
 | [Convert](./Convert.md) | `dotrs::System::Convert` | `System.Convert` | なし（常時有効） | バイト列と標準 Base64・URL 安全 Base64Url・16 進文字列（Hex）の相互変換 |
 | [Decimal](./Decimal.md) | `dotrs::System::Decimal` | `System.Decimal` | なし（JSON 連携は `json`） | 96 bit 整数仮数＋スケール `0..=28` の厳密 10 進固定小数点数値と丸め・チェック演算 |
-| [Math](./Math.md) | `dotrs::System::{Math, MathF}` | `System.Math` / `System.MathF` | なし（常時有効） | `f64`（`Math`）および `f32`（`MathF`）向け数学定数、符号・丸め・0.5 ULP 平方根（全 `const fn`） |
+| [Math](./Math.md) | `dotrs::System::Math` | `System.Math` | なし（常時有効） | 初等・超越関数・IEEE 754 操作・整数補助フルセット（10 定数・63 メソッド） |
+| [MathF](./MathF.md) | `dotrs::System::MathF` | `System.MathF` | なし（常時有効） | `f32` 向け定数・初等・超越関数・IEEE 754 操作フルセット（10 定数・56 メソッド） |
 | [Version](./Version.md) | `dotrs::System::Version` | `System.Version` | なし（常時有効） | 2〜4 要素の数値バージョン（`major.minor[.build[.revision]]`）の構築・比較・パース |
 | [SemVer](./SemVer.md) | `dotrs::System::SemVer` | なし（dotrs 独自拡張） | なし（常時有効） | Semantic Versioning 2.0.0 準拠のバージョン表現・優先順位比較・互換性判定 |
 | [Uri](./Uri.md) | `dotrs::System::Uri` | `System.Uri` | `net` | RFC 3986 正規化済み絶対 URI、相対解決、パーセント変換、`file://` パス相互変換 |

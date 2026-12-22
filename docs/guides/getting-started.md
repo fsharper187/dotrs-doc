@@ -25,13 +25,14 @@ codegen-units = 1
 strip = "symbols"
 ```
 
-### 代表的な 3 つの依存設定パターン
+### 代表的な 4 つの依存設定パターン
 
 | 利用パターン | `Cargo.toml` の依存指定 | 主な用途・特徴 |
 | :--- | :--- | :--- |
-| **1. 標準実行ファイル（`.exe` / ELF）** | `dotrs = { path = "..." }` | 既定の全 11 Feature が有効。`entry!` / `async_entry!`、`#[global_allocator]`、暗号・通信・TLS・WebSocket を含む全標準機能を利用可能 |
-| **2. 通信不要の軽量 `cdylib`（`.dll` / `.so`）** | `dotrs = { path = "...", default-features = false, features = ["fs", "json"] }` | `standalone-runtime`・`net`・`tls`・`ws`・`crypto`・`encoding`・`regex` を切り離し、ホスト側とのアロケータ・C ABI シンボル衝突および `ws2_32` / `secur32` / `crypt32` / `libssl` / `libcrypto` のリンクを完全に排除 |
-| **3. 非通信スタンドアロン CLI** | `dotrs = { path = "...", default-features = false, features = ["standalone-runtime", "fs", "process", "json"] }` | `entry!`、`#[global_allocator]`、`File`、`Process`、`Json` に絞り、通信系・暗号・`Encoding` テーブル・`Regex` エンジンを除外した最小 CLI バイナリを生成 |
+| **1. 標準実行ファイル（`.exe` / ELF）** | `dotrs = { path = "..." }`（`1.2`） | 既定の全 16 個別 Feature が有効。`entry!` / `async_entry!`、`#[global_allocator]`、数学・数値計算・TOML/YAML/XML/圧縮・暗号・通信・TLS・WebSocket を含む全標準機能を利用可能 |
+| **2. 非通信フル機能構成（`offline`）** | `dotrs = { path = "...", default-features = false, features = ["offline"] }` | `net`・`tls`・`ws` を一切含めず、数学・暗号（Pure Safe Rust）・TOML・YAML・XML・圧縮・アーカイブを含むローカル全機能を一括有効化。`ws2_32.dll` / `secur32.dll` / `crypt32.dll` / `ncrypt.dll` / `libssl` / `libcrypto` のリンク 0 件を全 3 環境で保証 |
+| **3. 通信不要の軽量 `cdylib`（`.dll` / `.so`）** | `dotrs = { path = "...", default-features = false, features = ["fs", "json"] }` | `standalone-runtime`・`net`・`tls`・`ws`・`crypto`・`numerics`・`toml`・`yaml`・`xml`・`compression`・`encoding`・`regex` を切り離し、ホスト側とのアロケータ・C ABI シンボル衝突および通信/TLS ライブラリリンクを完全に排除 |
+| **4. 軽量スタンドアロン CLI** | `dotrs = { path = "...", default-features = false, features = ["standalone-runtime", "fs", "process", "json"] }` | `entry!`、`#[global_allocator]`、`File`、`Process`、`Json` に絞り、通信系・暗号・`Encoding` テーブル・`Regex`・追加 4 クレートを除外した最小 CLI バイナリを生成 |
 
 > [!NOTE]
 > **`cdylib` で動的メモリ確保（`alloc`）を行う場合**
@@ -46,10 +47,11 @@ strip = "symbols"
 
 ## 2. 全 Cargo `features` 一覧と切り離し効果
 
-`dotrs` クレートには以下 11 個の Feature が定義されており、既定（`default`）ですべて有効です。`default-features = false` を指定したうえで必要な機能のみを有効化できます。
+`dotrs` v1.2 クレートには、メタ Feature の `offline` と個別 16 Feature（合計 **17 定義**；`default` は個別 16 種すべて）が定義されています。`default-features = false` を指定したうえで必要な機能のみを有効化できます。なお、`System::{Math, MathF, MathError, MathErrorKind, MidpointRounding}` は Feature なしで常時有効（`libm` 非リンク）です。
 
-| Feature | 依存する Feature | 有効化される主な公開機能 | 無効化時に切り離される要素 |
+| Feature | 有効化される下位 Feature / 依存 | 有効化される主な公開機能 | 無効化時・OS リンク境界 |
 | :--- | :--- | :--- | :--- |
+| `offline`（メタ Feature） | `standalone-runtime`, `fs`, `fs-watch`, `process`, `json`, `encoding`, `regex`, `crypto`, `numerics`, `toml`, `yaml`, `xml`, `compression` | 非通信ローカル全機能を一括有効化 | `net`・`tls`・`ws` を完全に除外し、`ws2_32.dll` / `secur32.dll` / `crypt32.dll` / `ncrypt.dll` / `libssl` / `libcrypto` のリンク 0 件を維持（`crypto` は OS CSPRNG `bcrypt.dll` / `getrandom` のみ使用） |
 | `standalone-runtime` | なし | `dotrs::entry!`、`dotrs::async_entry!`、`#[global_allocator]`、C ABI スタブ（`memcpy` 等） | スタンドアロンバイナリ用エントリシンボルとグローバルアロケータ（`cdylib` 衝突回避） |
 | `fs` | なし | `System::IO::{File, Directory, FileMetadata, FileType, DirEntry, WalkOptions, WalkEntry, DiskSpaceInfo, FileLockGuard, TempFile, TempDirectory, TempDir, PollingWatcher, PollingWatcherOptions, WatchEvent, WatchEventKind}`、`Path::exists` / `temp_dir` / `canonicalize` 等 | カーネルファイル操作・走査・`PollingWatcher` 一式（※`Cursor`, `SliceCursor`, `BufReader`/`BufWriter`, `Hashing` 等は常時利用可能） |
 | `fs-watch` | `fs` | `System::IO::{FileSystemWatcher, FileSystemWatcherOptions}` | OS カーネルフォルダ監視（Windows `ReadDirectoryChangesW` / Linux `inotify`） |
@@ -57,10 +59,15 @@ strip = "symbols"
 | `json` | なし | `System::Text::Json::*`、`dotrs::json!`、`dotrs::impl_json_struct!`、`dotrs::impl_json_enum!`、`HttpClient` / `HttpRequestMessage` / `HttpResponseMessage` の JSON 連携メソッド（`net` 併用時） | JSON パーサー・シリアライザ・JSON Lines・マクロ群 |
 | `encoding` | なし | `System::Text::{Encoding, EncodingOptions, EncodingError*, EncodingReader, EncodingWriter, DetectedEncoding, GlyphStyle, PadDirection, FieldPad, DecodeMap, EncodeMap, EncodeSink, UnmappedChar, UnmappedBytes, normalize_japanese_symbols}` | Pure Safe Rust 13 種エンコーディングエンジンおよび日本語 / EBCDIC 2 段定数ページテーブル |
 | `regex` | なし | `System::Text::RegularExpressions::*`（`Regex`, `RegexOptions`, `RegexMatch`, `Group`, `ValueMatch`, `RegexError` 等） | Thompson NFA + PikeVM 正規表現エンジン |
-| `crypto` | なし | `dotrs-crypto` 全体（`System::Security::Cryptography::*`） | 定数時間 AEAD、ハッシュ、HMAC/HKDF/PBKDF2、楕円曲線、PEM/DER 鍵処理（※`ws` 有効時は `dotrs-net` が内部的に `Sha1` 等のため `dotrs-crypto` を参照） |
-| `net` | なし | `System::{Uri, UriBuilder, QueryParams, UriError}`、`System::Net::{Dns, IPNetwork, IpNetworkError, ToSocketAddrs, AddrTarget, core::net::*, Sockets, Http, ServerSentEvents}` | ネットワーク基盤一式および Windows `ws2_32` リンク |
-| `tls` | `net` | `System::Net::Security::{TlsStream, TlsCertificate, TlsClientConfig, TlsServerConfig, SslProtocols, ClientAuthPolicy}` および `https://` / `wss://` 通信 | OS TLS 層（Windows `secur32` / `crypt32`、Linux `libssl` / `libcrypto` リンク） |
-| `ws` | `net` | `System::Net::WebSockets::{ClientWebSocket, ClientWebSocketOptions, WebSocketCodec, WebSocketMessage, WebSocketCloseStatus, ...}` | RFC 6455 WebSocket 実装（`tls` には非強制依存のため `ws://` 単体利用も可能） |
+| `crypto` | `dep:dotrs-crypto` | `System::Security::Cryptography::*` | 定数時間 AEAD、ハッシュ、HMAC/HKDF/PBKDF2、楕円曲線、PEM/DER 鍵処理（OS CSPRNG `bcrypt.dll` / `getrandom` のみリンクし、TLS 系ライブラリは非リンク） |
+| `numerics` | `dotrs-math/numerics` | `System::Numerics::*`（`BitOperations`, `Vector2/3/4`, `Matrix3x2`, `Matrix4x4`, `Quaternion`, `Plane`, `Complex`, `BigInteger`） | `System::Numerics` 全 10 型を除外（`Math` / `MathF` / `MathError*` / `MidpointRounding` は常時有効） |
+| `toml` | `dep:dotrs-toml`, `fs`, `dotrs-toml/fs` | `System::Text::Toml::*`（TOML v1.0 / v1.1 解析・シリアライズ・無損失 `TomlDocument`・ファイル I/O） | `dotrs-toml` を完全除外（通信/TLS リンクなし） |
+| `yaml` | `dep:dotrs-yaml`, `fs`, `dotrs-yaml/fs` | `System::Text::Yaml::*`（YAML 1.2.2 4 スキーマ・無損失 `YamlDocument` / `YamlDocumentStream`・ファイル I/O） | `dotrs-yaml` を完全除外（通信/TLS リンクなし） |
+| `xml` | `dep:dotrs-xml`, `encoding`, `fs`, `dotrs-xml/encoding`, `dotrs-xml/fs` | `System::Xml::*`（`XmlReader`/`XmlWriter`/`XmlConvert`、`XDocument`/`XElement`、XPath、無損失往復、日本語符号化自動判別） | `dotrs-xml` を完全除外（通信/TLS リンクなし） |
+| `compression` | `dep:dotrs-compression`, `encoding`, `fs`, `dotrs-compression/{deflate,gzip,zip,tar,zstd,encoding}` | `System::IO::Compression::*`（Deflate / ZLib / GZip / Zstandard・辞書学習 / ZIP）、`System::Formats::Tar::*`（USTAR / PAX / GNU TAR） | `dotrs-compression` を完全除外。通信/TLS リンクなし。**さらに `net` も同時有効な場合のみ、`crates/dotrs` ファサード層で `HttpClient` 用自動解凍ブリッジ（`GZipContentDecoder`, `DeflateContentDecoder`, `ZLibContentDecoder`, `ZstandardContentDecoder`, `HttpClientBuilderCompressionExt`, `register_all_decoders`）が `System::IO::Compression` へ合流公開されます** |
+| `net` | `dep:dotrs-net` | `System::{Uri, UriBuilder, QueryParams, UriError}`、`System::Net::{Dns, IPNetwork, IpNetworkError, ToSocketAddrs, AddrTarget, core::net::*, Sockets, Http, ServerSentEvents}` | ネットワーク基盤一式および Windows `ws2_32` リンク（`compression` 併用時は HTTP 解凍ブリッジも有効化） |
+| `tls` | `net`, `dotrs-net/tls` | `System::Net::Security::{TlsStream, TlsCertificate, TlsClientConfig, TlsServerConfig, SslProtocols, ClientAuthPolicy}` および `https://` / `wss://` 通信 | OS TLS 層（Windows `secur32` / `crypt32`、Linux `libssl` / `libcrypto` リンク） |
+| `ws` | `net`, `dotrs-net/ws` | `System::Net::WebSockets::{ClientWebSocket, ClientWebSocketOptions, WebSocketCodec, WebSocketMessage, WebSocketCloseStatus, ...}` | RFC 6455 WebSocket 実装（`tls` には非強制依存のため `ws://` 単体利用も可能） |
 
 > [!TIP]
 > **`process` と `encoding` の非強制依存**
@@ -104,6 +111,10 @@ strip = "symbols"
 | `net` | `QueryParams`, `Uri`, `UriBuilder`, `UriError`, `IPNetwork`, `IpNetworkError`, `TcpListener`, `TcpStream`, `UdpSocket`, `ContentDecoder`, `HttpClient`, `HttpClientBuilder`, `HttpContent`, `HttpError`, `HttpHeaders`, `HttpMethod`, `HttpProxy`, `HttpRequestMessage`, `HttpResponseMessage`, `HttpResponseStream`, `HttpResult`, `HttpRetryPolicy`, `HttpStatusCode`, `HttpVersion`, `MultipartFormDataContent`, `StreamContent`, `SseEvent`, `SseParser`, `SseReader` |
 | `net` + `tls` | `ClientAuthPolicy`, `SslProtocols`, `TlsCertificate`, `TlsClientConfig`, `TlsServerConfig`, `TlsStream` |
 | `ws` | `ClientWebSocket`, `ClientWebSocketOptions`, `WebSocketCloseStatus`, `WebSocketMessage`, `WebSocketState` |
+
+> [!NOTE]
+> **`dotrs::prelude` に含まれない領域**
+> シンボル名の衝突（`BomPolicy`, `LineEnding`, `parse`, `load_file` 等）およびフロントエンド解析コスト増大を防ぐため、`System::{Math, MathF, MathError, MathErrorKind}`、`System::Numerics::*`（`numerics`）、`System::Text::Toml::*`（`toml`）、`System::Text::Yaml::*`（`yaml`）、`System::Xml::*`（`xml`）、`System::IO::Compression::*` / `System::Formats::Tar::*`（`compression`）は意図的に `dotrs::prelude` へ再公開していません。必要な名前空間から明示的に `use` してください。
 
 ---
 

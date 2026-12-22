@@ -346,7 +346,7 @@ where
     F: Fn() -> IoResult<Box<dyn ContentDecoder>> + Send + Sync + 'static,
 ```
 
-指定した `Content-Encoding` 名（例：`"gzip"`, `"zstd"`）に対応する [`ContentDecoder`](./ContentDecoder.md) ファクトリを登録します。同じエンコーディング名（ASCII 大文字・小文字非区別）を再登録すると上書きされます。
+指定した `Content-Encoding` 名（例：`"gzip"`, `"zstd"`）に対応する [`ContentDecoder`](./ContentDecoder.md) ファクトリを登録します。同じエンコーディング名（ASCII 大文字・小文字非区別）を再登録すると上書きされます。既定の `HttpClientBuilder::new()` ではデコーダは未登録ですが、`compression` Feature 併用時は [`HttpClientBuilderCompressionExt::register_compression_decoders`](../../System.IO.Compression/HttpCompression.md#httpclientbuildercompressionext_register_compression_decoders) または [`register_all_decoders`](../../System.IO.Compression/HttpCompression.md#register_all_decoders) で `"gzip"`, `"deflate"`, `"zstd"` を一括登録できます。
 
 * **引数：**
   * `encoding: &str` — エンコーディング名（RFC 9110 トークン文字のみ、`identity` は上書き登録不可）
@@ -361,7 +361,7 @@ where
 pub const fn auto_decompress(mut self, enabled: bool) -> Self
 ```
 
-登録済み [`ContentDecoder`](./ContentDecoder.md) を使ったレスポンスの自動展開およびリクエスト時の `Accept-Encoding` ヘッダー自動付与を有効・無効にします（既定 `true`）。`false` にすると受信ボディを圧縮済みの生バイト列のまま保持します。
+登録済み [`ContentDecoder`](./ContentDecoder.md) を使ったレスポンスの自動展開およびリクエスト時の `Accept-Encoding` ヘッダー自動付与を有効・無効にします（既定 `true`）。`false` にすると受信ボディを圧縮済みの生バイト列のまま保持します。なお既定の `new()` ではデコーダが未登録のため、自動展開を働かせるには [`register_content_decoder`](#register_content_decoder) で個別登録するか、`compression` Feature 併用時に [`HttpClientBuilderCompressionExt::register_compression_decoders`](../../System.IO.Compression/HttpCompression.md#httpclientbuildercompressionext_register_compression_decoders) / [`register_all_decoders`](../../System.IO.Compression/HttpCompression.md#register_all_decoders) で `"gzip"`, `"deflate"`, `"zstd"` を一括登録してください。
 
 * **引数：**
   * `enabled: bool` — 自動展開を有効にする場合は `true`

@@ -21,5 +21,5 @@
 
 > [!NOTE]
 > **サブ名前空間・補助型について**
-> * CSV、JSON、正規表現機能はそれぞれ配下のサブ名前空間 [`System.Text.Csv`](../System.Text.Csv/index.md)・[`System.Text.Json`](../System.Text.Json/index.md)・[`System.Text.RegularExpressions`](../System.Text.RegularExpressions/index.md) に分離されています。
+> * CSV、JSON、TOML、YAML、正規表現機能はそれぞれ配下のサブ名前空間 [`System.Text.Csv`](../System.Text.Csv/index.md)・[`System.Text.Json`](../System.Text.Json/index.md)・[`System.Text.Toml`](../System.Text.Toml/index.md)（`toml` Feature）・[`System.Text.Yaml`](../System.Text.Yaml/index.md)（`yaml` Feature）・[`System.Text.RegularExpressions`](../System.Text.RegularExpressions/index.md) に分離されています。
 > * 文字コード変換オプション・エラー・置換マップ・パディング設定などの補助型は、各主役ページ（[Encoding](./Encoding.md)・[EncodingReader](./EncodingReader.md)・[EncodingWriter](./EncodingWriter.md)）から詳細ページへリンクされています。

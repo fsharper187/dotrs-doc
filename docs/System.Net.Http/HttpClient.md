@@ -6,7 +6,7 @@ HTTP/1.1 Keep-Alive 接続プール・自動リダイレクト追跡・プロキ
 
 * **名前空間：** `dotrs::System::Net::Http`（`dotrs::prelude::HttpClient` でも再公開）
 * **対応する .NET 11 型：** `System.Net.Http.HttpClient`
-* **必要な Cargo Feature：** `net`（`https://` 通信は `tls`、JSON メソッド群は `json` Feature が必要）
+* **必要な Cargo Feature：** `net`（`https://` 通信は `tls`、JSON メソッド群は `json` Feature が必要。`compression` 併用時は [`System::IO::Compression`](../System.IO.Compression/HttpCompression.md) の標準デコーダを一括登録できます）
 
 ```rust
 #[derive(Clone)]
