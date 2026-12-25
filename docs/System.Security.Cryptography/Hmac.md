@@ -21,6 +21,7 @@ pub struct HmacSha1   { /* 内部フィールド非公開 */ }
 > * **定数時間検証の組み込み（`verify` / `verify_tag`）：** .NET では `HMAC.HashData` でタグを計算した後に `CryptographicOperations.FixedTimeEquals` を別途呼び出しますが、`dotrs` では内部で [`fixed_time_eq`](./Zeroizing.md#fixed_time_eq) を用いて検証し、失敗時に [`CryptoErrorKind::AuthenticationFailed`](./types/CryptoError.md) を返す専用メソッドを備えています。
 > * **秘密鍵保護の `Debug` 出力：** 4 型すべてで `fmt::Debug` は鍵状態や内部ダイジェストを露出せず、`"<TypeName>([REDACTED])"`（例：`"HmacSha256([REDACTED])"`）を出力します。また `Clone` 実装により、初期化済みの鍵状態から複数メッセージの HMAC を低コストに分岐計算できます。
 > * **`HmacSha1` の互換用途限定：** SHA-1 は衝突攻撃に対して脆弱であるため、`HmacSha1` はレガシープロトコルおよび PBKDF2-HMAC-SHA1 互換用途に限定されます。新規のメッセージ認証には `HmacSha256` / `HmacSha384` / `HmacSha512` を使用してください。
+> * **SHA-3 系 HMAC：** `HmacSha3_256` / `HmacSha3_384` / `HmacSha3_512` は [`HmacSha3`](./HmacSha3.md) で提供されます。
 
 ---
 

@@ -20,7 +20,7 @@ pub enum PublicKey {
 
 > [!NOTE]
 > **`.NET 11` からの仕様変更・相違点**
-> * **アルゴリズム横断の代数的列挙型（`enum`）：** 4 種の楕円曲線公開鍵を `enum PublicKey` として統合しており、SPKI（`SubjectPublicKeyInfo`）DER / PEM からアルゴリズム種別を自動判定して安全に分岐できます。
+> * **アルゴリズム横断の代数的列挙型（`enum`）：** 4 種の楕円曲線公開鍵を `enum PublicKey` として統合しており、SPKI（`SubjectPublicKeyInfo`）DER / PEM からアルゴリズム種別を自動判定して安全に分岐できます。RSA および耐量子暗号（ML-KEM / ML-DSA / SLH-DSA）の SPKI DER・PEM 入出力は [`Rsa`](./Rsa.md)・[`MLKem`](./MLKem.md)・[`MLDsa`](./MLDsa.md)・[`SlhDsa`](./SlhDsa.md) の専用メソッドを使用してください。
 > * **圧縮 / 非圧縮 SPKI 公開鍵の相互運用：** `P256` および `secp256k1` の SPKI デコード時は、非圧縮（65 バイト）と圧縮（33 バイト）の双方を透過的に受理し、エクスポート時は標準の非圧縮（65 バイト）形式で出力します。
 > * **RFC 7468 厳格 PEM パーサー：** `decode_pem` / `decode_pem_secret` は、LF / CRLF 改行、ヘッダ前後の水平空白を許容しつつ、ラベル構文違反・BEGIN/END ラベル不一致・不正 Base64 文字・非ゼロ余りビット・パディング後データ・余剰行をすべて `CryptoErrorKind::InvalidPem` で厳格に拒否します。
 > * **秘密鍵向け自動ゼロ化 PEM ヘルパー：** `encode_pem_secret` と `decode_pem_secret` は、PEM 文字列や DER バイト列を [`Zeroizing`](./Zeroizing.md) でラップし、内部の中間 Base64 クォンタムバッファも適時ゼロクリアします。

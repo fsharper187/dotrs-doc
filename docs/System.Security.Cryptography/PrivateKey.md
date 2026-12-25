@@ -25,7 +25,7 @@ pub enum PrivateKey {
 > * **アルゴリズム横断の代数的列挙型（`enum`）：** .NET では `ECDsa.Create()` 等で抽象基底クラスやアルゴリズム名文字列を扱いますが、`dotrs` では対応する 4 アルゴリズム（`P256`・`Secp256k1`・`Ed25519`・`X25519`）を型安全な `enum PrivateKey` として表現し、`match` による網羅的なディスパッチが可能です。
 > * **厳格な ASN.1 DER / RFC 7468 PEM バリデーション：** 不定長（`0x80`）・非最短長・冗長な先頭ゼロバイト・負の INTEGER・末尾の余剰バイト・Ed25519/X25519 への不要な `NULL` パラメータ付与などをすべて `CryptoErrorKind::InvalidAsn1Der` として厳格に拒否します。
 > * **PKCS#8 v1 / v2（`OneAsymmetricKey`）両対応と公開鍵整合性検証：** PKCS#8 v2 の `[1] publicKey` フィールドが存在する場合、秘密鍵から導出した公開鍵と一致するかを必ず検証し、改ざん・不一致時は `CryptoErrorKind::InvalidPrivateKey`（または曲線点不正時 `InvalidPublicKey`）を返します。また EC PKCS#8 の外側曲線 OID と内側 SEC1 曲線 OID の矛盾も拒否します。
-> * **暗号化 PKCS#8（`ENCRYPTED PRIVATE KEY`）および非対応 OID の明示拒否：** パスワード保護された `-----BEGIN ENCRYPTED PRIVATE KEY-----` や RSA・P-384 等の非対応アルゴリズム OID は `CryptoErrorKind::UnsupportedAlgorithm` を返します。
+> * **暗号化 PKCS#8（`ENCRYPTED PRIVATE KEY`）および非対応 OID の明示拒否：** パスワード保護された `-----BEGIN ENCRYPTED PRIVATE KEY-----` や非対応アルゴリズム OID は `CryptoErrorKind::UnsupportedAlgorithm` を返します。なお、`PrivateKey` は楕円曲線 4 種専用であり、RSA および耐量子暗号の PKCS#8 / PKCS#1 / SPKI DER・PEM 入出力は [`Rsa`](./Rsa.md)（`rsa` Feature）・[`MLKem`](./MLKem.md) / [`MLDsa`](./MLDsa.md) / [`SlhDsa`](./SlhDsa.md)（`pqc` Feature）の専用メソッドを使用してください。
 > * **秘密情報のゼロ化と `Debug` 秘匿：** パース中の一時 DER バッファや `to_pkcs8_der` / `to_pkcs8_pem` の戻り値は [`Zeroizing`](./Zeroizing.md) で保護され、`Debug` 出力は常に `"PrivateKey([REDACTED])"` となります。
 
 ---

@@ -2,13 +2,13 @@
 
 [リポジトリトップへ戻る](../README.md) ｜ [コード例辞典トップへ](../examples/index.md)
 
-`dotrs` v1.2（全 11 クレート・全 27 名前空間・外部クレート依存ゼロ・`#![no_std]` + `alloc`・Panic-Free）の公開 API 仕様リファレンスです。各名前空間ページには利用者が機能を探す主役型を掲載し、引数オプション・戻り値・エラー等の補助型は各主役ページのリンク先（`types/`）に整理しています。
+`dotrs` v1.3（`1.3.0`・全 13 クレート・全 27 名前空間・659 公開シンボル・外部クレート依存ゼロ・`#![no_std]` + `alloc`・Panic-Free）の公開 API 仕様リファレンスです。各名前空間ページには利用者が機能を探す主役型を掲載し、引数オプション・戻り値・エラー等の補助型は各主役ページのリンク先（`types/`）に整理しています。
 
 ## 導入・設計ガイド
 
 | ガイド | 内容 |
 | :--- | :--- |
-| [はじめに](./guides/getting-started.md) | `#![no_std]` での `Cargo.toml` 設定、全 17 種 Cargo `features`（`offline` メタ Feature 含む）、`dotrs::prelude::*` 一覧、マクロの使い方 |
+| [はじめに](./guides/getting-started.md) | `#![no_std]` での `Cargo.toml` 設定、全 19 種 Cargo `features`（`offline` メタ Feature 含む）、`dotrs::prelude::*` 一覧、マクロの使い方 |
 | [設計思想と .NET 11 からの相違点](./guides/design-and-differences.md) | 例外廃止・Panic-Free・0 ULP 決定論的数学・2 層無損失ドキュメント・非 LINQ 単一 `System::Xml`・日本語符号化/復元・ゼロトラスト防御 |
 | [WSL マルチ Linux 検証環境セットアップ](./guides/setup-wsl.md) | `cargo setup-wsl` の使い方、Windows / Debian (`glibc`) / Alpine (`musl`) 3 環境検証手順 |
 
@@ -33,7 +33,7 @@
 | [System.Net.Sockets](./System.Net.Sockets/index.md) | `dotrs::System::Net::Sockets` | `net` | `TcpStream`, `TcpListener`, `UdpSocket`, `local_ip_for`, `primary_local_ip*` |
 | [System.Net.WebSockets](./System.Net.WebSockets/index.md) | `dotrs::System::Net::WebSockets` | `ws`（`net` 含む） | `ClientWebSocket`, `WebSocketCodec`, `ClientWebSocketOptions`, `WebSocketMessage`, RFC 6455 鍵/マスク補助 |
 | [System.Numerics](./System.Numerics/index.md) | `dotrs::System::Numerics` | `numerics` | `BitOperations`, `Vector2`, `Vector3`, `Vector4`, `Matrix3x2`, `Matrix4x4`, `Quaternion`, `Plane`, `Complex`, `BigInteger` |
-| [System.Security.Cryptography](./System.Security.Cryptography/index.md) | `dotrs::System::Security::Cryptography` | `crypto` | `RandomNumberGenerator`, `Zeroizing`/`fixed_time_eq`, `Sha256`/`384`/`512`/`1`, `Ripemd160`, `Hmac*`, `Hkdf*`, `Pbkdf2`, `Aes128Gcm`/`Aes256Gcm`, `ChaCha20Poly1305`, `P256*`, `Secp256k1*`, `Ed25519*`, `X25519*`, `PrivateKey`/`PublicKey`/PEM・DER |
+| [System.Security.Cryptography](./System.Security.Cryptography/index.md) | `dotrs::System::Security::Cryptography` | `crypto` / `rsa` / `pqc` | `RandomNumberGenerator`, `Zeroizing`/`fixed_time_eq`, SHA-2/SHA-3/Keccak256/SHAKE/BLAKE2b/RIPEMD-160, HMAC/HMAC-SHA3/HKDF/PBKDF2/Argon2id, AES-GCM/AES-CBC/ChaCha20-Poly1305, ECC, PEM/DER, `Rsa` (`rsa`), `MLKem`/`MLDsa`/`SlhDsa` (`pqc`) |
 | [System.Text](./System.Text/index.md) | `dotrs::System::Text` | なし（`Encoding*` は `encoding`） | `KeyValueDocument`/`KeyValueText`, `glob_match*`/`path_glob_match*`, 文字表示幅・半角⇔全角・仮名変換, `Encoding`, `EncodingReader`, `EncodingWriter` |
 | [System.Text.Csv](./System.Text.Csv/index.md) | `dotrs::System::Text::Csv` | なし（常時有効） | `CsvReader`, `CsvWriter`, `CsvRecord`, `CsvOptions`, `CsvError` |
 | [System.Text.Json](./System.Text.Json/index.md) | `dotrs::System::Text::Json` | `json` | `JsonSerializer`, `JsonValue`, `JsonObject`, `JsonWriter`, `JsonLinesReader`, `json!`, `impl_json_struct!`, `impl_json_enum!` |

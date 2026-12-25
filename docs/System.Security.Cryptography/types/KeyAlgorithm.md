@@ -21,7 +21,7 @@ pub enum KeyAlgorithm {
 > [!NOTE]
 > **`.NET 11` からの仕様変更・相違点**
 > * **固定列挙型による網羅的ディスパッチ：** .NET では `Oid` の文字列比較や型キャスト（`is ECDsa` 等）で鍵アルゴリズムを判別しますが、`dotrs` では対応する 4 つの楕円曲線アルゴリズムを `KeyAlgorithm` 列挙型に整理しており、`PrivateKey::algorithm()` / `PublicKey::algorithm()` からコストゼロ（`const fn`）で取得して `match` による分岐を行えます。
-> * **対応外アルゴリズムの分離：** RSA や NIST P-384 などの拡張アルゴリズムは `KeyAlgorithm` に含まれず、PKCS#8 / SPKI 解析時に `CryptoErrorKind::UnsupportedAlgorithm` として拒否されます。
+> * **対応外アルゴリズムの分離：** `KeyAlgorithm` は楕円曲線 4 種専用です。RSA や耐量子暗号の鍵入出力は [`Rsa`](../Rsa.md)（`rsa` Feature）および [`MLKem`](../MLKem.md) / [`MLDsa`](../MLDsa.md) / [`SlhDsa`](../SlhDsa.md)（`pqc` Feature）の専用 API を使用し、NIST P-384 等の非対応アルゴリズム OID は `CryptoErrorKind::UnsupportedAlgorithm` として拒否されます。
 
 ---
 

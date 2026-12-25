@@ -38,6 +38,7 @@ pub trait Zeroize {
 | `Vec<u8>` | `capacity() > 0` の場合、既存の全要素を `0` で埋め、`resize(cap, 0)` により未使用キャパシティ領域まで含めて `zeroize_bytes` で消去した後、`clear()` します |
 | `String` | `core::mem::take(self).into_bytes().zeroize()` により内部バイト列のキャパシティ全体を再確保なしで消去し、自身を空文字列にします |
 | [`Zeroizing<T>`](../Zeroizing.md)（`T: Zeroize`） | ラップしている内部値に対して `zeroize()` を委譲します |
+| [`RsaParameters`](./RsaParameters.md)（`feature = "rsa"`） | 保持している秘密鍵 6 成分（`d`, `p`, `q`, `dp`, `dq`, `inverse_q`）を `Vec<u8>::zeroize()` で消去します（公開成分 `modulus`, `exponent` は対象外） |
 
 ---
 

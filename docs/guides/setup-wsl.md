@@ -113,7 +113,7 @@ WSL 環境の構築後は、`<dotrs-root>` で `cargo test-all` を実行する�
 cargo test-all
 ```
 
-* **Phase 1（ライブラリ本体 `.rlib` ビルド — 厳格ゲート `<= 5.0 秒`）：** 全 11 ライブラリクレート（`dotrs-math`, `dotrs-pal`, `dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-toml`, `dotrs-yaml`, `dotrs-xml`, `dotrs-compression`, `dotrs-net`, `dotrs`）のビルド時間を厳格判定します（通常開発イテレーション基準）。
+* **Phase 1（ライブラリ本体 `.rlib` ビルド — 厳格ゲート `<= 5.0 秒`）：** 全 13 ライブラリクレート（`dotrs-math`, `dotrs-pal`, `dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-pqc`, `dotrs-rsa`, `dotrs-toml`, `dotrs-yaml`, `dotrs-xml`, `dotrs-compression`, `dotrs-net`, `dotrs`）のビルド時間を厳格判定します（通常開発イテレーション基準）。
 * **Phase 2（テストスイートバイナリビルド — 別枠計測・参考上限 `10.0 秒`）：** Phase 1 と同一の Feature 集合のまま `dotrs-test-suite` のビルド時間を別枠計測し、全テスト項目を実行します。
 * **非リンク機械監査（Native Link Audit）：** `minimal` および `offline` の `cdylib` 成果物を全 3 環境で検査し、通信・TLS ライブラリ（`ws2_32.dll`, `secur32.dll`, `crypt32.dll`, `ncrypt.dll`, `libssl`, `libcrypto`）が 0 件であることを自動検証します。
 

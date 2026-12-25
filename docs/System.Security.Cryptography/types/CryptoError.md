@@ -64,19 +64,19 @@ pub enum CryptoErrorKind {
 
 | バリアント | ペイロード | 意味 / 発生条件 |
 | :--- | :--- | :--- |
-| `AuthenticationFailed` | なし | AEAD などの認証タグ検証に失敗した（改ざん検出または鍵・AAD 不一致） |
+| `AuthenticationFailed` | なし | AEAD / HMAC / HMAC-SHA3 / BLAKE2b の認証タグ検証に失敗した（改ざん検出または鍵・AAD 不一致）、または [`Rsa::decrypt`](../Rsa.md#decrypt) における復号・定数時間パディング検証失敗（単一汎用エラー） |
 | `SignatureVerificationFailed` | なし | デジタル署名の検証に失敗した |
-| `InvalidKeyLength` | なし | 鍵のバイト長がアルゴリズムの要件を満たしていない |
-| `InvalidNonceLength` | なし | ナンス（ノンス）のバイト長が不正である |
+| `InvalidKeyLength` | なし | 鍵・シード・RSA モジュラスのバイト長がアルゴリズム要件を満たしていない（[`AesCbc`](../AesCbc.md) 16/24/32B、[`Blake2b`](../Blake2b.md) `<= 64`B、[`Rsa`](../Rsa.md) 2048..=4096-bit、[`MLKem`](../MLKem.md) / [`MLDsa`](../MLDsa.md) / [`SlhDsa`](../SlhDsa.md) 規定長不一致等） |
+| `InvalidNonceLength` | なし | ナンス（ノンス）または [`AesCbc`](../AesCbc.md) の IV（16 バイト）のバイト長が不正である |
 | `InvalidTagLength` | なし | 認証タグのバイト長が不正である |
-| `InvalidOutputLength` | なし | 出力バッファ長または KDF 等の要求出力長が不正である |
-| `InvalidParameter` | なし | アルゴリズムへ渡されたパラメータ（上限値 `0` 等）が不正である |
-| `InvalidPrivateKey` | なし | 秘密鍵の形式または値域（スカラー範囲外等）が不正である |
-| `InvalidPublicKey` | なし | 公開鍵の形式または曲線上の妥当性が不正である |
+| `InvalidOutputLength` | なし | 出力バッファ長・要求出力長が不正である（[`Blake2b`](../Blake2b.md) `1..=64`B 範囲外、[`Argon2id`](../Argon2id.md) / [`Argon2Quota`](../types/Argon2Quota.md) の出力長不正・上限超過、[`AesCbc`](../AesCbc.md) サイズ上限超過等） |
+| `InvalidParameter` | なし | アルゴリズムへ渡されたパラメータが不正である（[`Shake128`](../Shake128.md) / [`Shake256`](../Shake256.md) の `squeeze` 開始後 `try_update`、[`Argon2id`](../Argon2id.md) / [`Argon2Quota`](../types/Argon2Quota.md) / PHC 構文違反、[`AesCbc`](../AesCbc.md) PKCS#7 定数時間パディング検証失敗・非倍数長、[`Rsa`](../Rsa.md) ハッシュ長/平文長/PSS ソルト長不正、PQC コンテキスト長超過・`mu`/暗号文/`addrnd` 長不一致等） |
+| `InvalidPrivateKey` | なし | 秘密鍵の形式・値域・整合性（CRT 整合性・ペアワイズ検証・[`MLKem`](../MLKem.md) §7.3 `Sha3_256(ek)`・[`MLDsa`](../MLDsa.md) `s1`/`s2`/`t0'`/`tr`・[`SlhDsa`](../SlhDsa.md) `PK.root`・PKCS#8 `both`/v2 公開鍵不一致）が不正である |
+| `InvalidPublicKey` | なし | 公開鍵の形式・曲線上の妥当性・モジュラス検査（[`Rsa`](../Rsa.md) 偶数 `n` / 不正 `e`、[`MLKem`](../MLKem.md) §7.2 12-bit 係数 `>= 3329` 等）が不正である |
 | `InvalidSignature` | なし | 署名データの形式・エンコードまたは値域が不正である |
-| `InvalidPem` | なし | PEM 形式のヘッダ・フッタ・Base64 構造のエンコードまたはデコードが不正である |
-| `InvalidAsn1Der` | なし | ASN.1 DER 形式のデータ構造またはタグ長が不正である |
-| `UnsupportedAlgorithm` | なし | 未対応またはサポート外の暗号アルゴリズム・OID・鍵種別が指定された |
+| `InvalidPem` | なし | PEM 形式のヘッダ・フッタ・ラベル不一致・Base64 構造のエンコードまたはデコードが不正である |
+| `InvalidAsn1Der` | なし | ASN.1 DER 形式のデータ構造・確定長・タグ長・最小整数規則・PQC `AlgorithmIdentifier.parameters` ABSENT 規則が不正である |
+| `UnsupportedAlgorithm` | なし | 未対応またはサポート外の暗号アルゴリズム・OID・鍵種別・Argon2 バージョン/識別子（`argon2id` / `v=19` 以外）・[`PqcPreHashAlgorithm`](../types/PqcPreHashAlgorithm.md) 未対応 OID が指定された |
 | `RandomGenerationFailed` | なし | OS の暗号論的乱数生成（CSPRNG）の呼び出しに失敗した |
 
 ### `CryptoResult<T>`

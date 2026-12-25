@@ -2,7 +2,7 @@
 
 [リポジトリトップへ戻る](../README.md) ｜ [仕様リファレンストップへ](../docs/index.md)
 
-`dotrs` v1.2（全 27 名前空間）の全公開型・全公開メソッドに対応する実践サンプル集です。すべてのコード例は `.unwrap()` や境界未検査添字を使わない **Panic-Free 設計**（`?` 演算子、`if let`、`match`、`get`、`try_get` 等）で記述しています。
+`dotrs` v1.3（`1.3.0`・全 27 名前空間・659 公開シンボル）の全公開型・全公開メソッドに対応する実践サンプル集です。すべてのコード例は `.unwrap()` や境界未検査添字を使わない **Panic-Free 設計**（`?` 演算子、`if let`、`match`、`get`、`try_get` 等）で記述しています。
 
 ## 関連ガイド（仕様リファレンス内）
 
@@ -31,7 +31,7 @@
 | `System.Net.Sockets` | [仕様](../docs/System.Net.Sockets/index.md) | [System.Net.Sockets](./System.Net.Sockets/index.md) | `TcpStream`, `TcpListener`, `UdpSocket`, ローカル IP 探索 |
 | `System.Net.WebSockets` | [仕様](../docs/System.Net.WebSockets/index.md) | [System.Net.WebSockets](./System.Net.WebSockets/index.md) | `ClientWebSocket`, `WebSocketCodec` |
 | `System.Numerics` | [仕様](../docs/System.Numerics/index.md) | [System.Numerics](./System.Numerics/index.md) | `BitOperations`, `Vector2/3/4`, `Matrix3x2/4x4`, `Quaternion`, `Plane`, `Complex`, `BigInteger` |
-| `System.Security.Cryptography` | [仕様](../docs/System.Security.Cryptography/index.md) | [System.Security.Cryptography](./System.Security.Cryptography/index.md) | CSPRNG, `Zeroizing`, ハッシュ, HMAC/HKDF/PBKDF2, AEAD, ECC, PEM/DER |
+| `System.Security.Cryptography` | [仕様](../docs/System.Security.Cryptography/index.md) | [System.Security.Cryptography](./System.Security.Cryptography/index.md) | CSPRNG, `Zeroizing`, SHA-2/SHA-3/Keccak/SHAKE/BLAKE2b, HMAC/HKDF/PBKDF2/Argon2id, AEAD/AES-CBC, ECC, RSA (`rsa`), PQC (`pqc`) |
 | `System.Text` | [仕様](../docs/System.Text/index.md) | [System.Text](./System.Text/index.md) | `KeyValueDocument`, `glob_match`, 文字表示幅・全角半角/かな変換, `Encoding` 13 種 |
 | `System.Text.Csv` | [仕様](../docs/System.Text.Csv/index.md) | [System.Text.Csv](./System.Text.Csv/index.md) | `CsvReader`, `CsvWriter` による CSV/TSV 読み書き |
 | `System.Text.Json` | [仕様](../docs/System.Text.Json/index.md) | [System.Text.Json](./System.Text.Json/index.md) | `JsonSerializer`, `JsonValue`, JSON Pointer/Merge Patch, `JsonLinesReader`, マクロ |

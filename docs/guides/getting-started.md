@@ -29,9 +29,9 @@ strip = "symbols"
 
 | 利用パターン | `Cargo.toml` の依存指定 | 主な用途・特徴 |
 | :--- | :--- | :--- |
-| **1. 標準実行ファイル（`.exe` / ELF）** | `dotrs = { path = "..." }`（`1.2`） | 既定の全 16 個別 Feature が有効。`entry!` / `async_entry!`、`#[global_allocator]`、数学・数値計算・TOML/YAML/XML/圧縮・暗号・通信・TLS・WebSocket を含む全標準機能を利用可能 |
-| **2. 非通信フル機能構成（`offline`）** | `dotrs = { path = "...", default-features = false, features = ["offline"] }` | `net`・`tls`・`ws` を一切含めず、数学・暗号（Pure Safe Rust）・TOML・YAML・XML・圧縮・アーカイブを含むローカル全機能を一括有効化。`ws2_32.dll` / `secur32.dll` / `crypt32.dll` / `ncrypt.dll` / `libssl` / `libcrypto` のリンク 0 件を全 3 環境で保証 |
-| **3. 通信不要の軽量 `cdylib`（`.dll` / `.so`）** | `dotrs = { path = "...", default-features = false, features = ["fs", "json"] }` | `standalone-runtime`・`net`・`tls`・`ws`・`crypto`・`numerics`・`toml`・`yaml`・`xml`・`compression`・`encoding`・`regex` を切り離し、ホスト側とのアロケータ・C ABI シンボル衝突および通信/TLS ライブラリリンクを完全に排除 |
+| **1. 標準実行ファイル（`.exe` / ELF）** | `dotrs = { path = "..." }`（`1.3.0`） | 既定の全 18 個別 Feature が有効。`entry!` / `async_entry!`、`#[global_allocator]`、数学・数値計算・TOML/YAML/XML/圧縮・拡張暗号・RSA・PQC・通信・TLS・WebSocket を含む全標準機能を利用可能 |
+| **2. 非通信フル機能構成（`offline`）** | `dotrs = { path = "...", default-features = false, features = ["offline"] }` | `net`・`tls`・`ws` を一切含めず、数学・暗号（`crypto` + `rsa` + `pqc`・Pure Safe Rust）・TOML・YAML・XML・圧縮・アーカイブを含むローカル全機能を一括有効化。`ws2_32.dll` / `secur32.dll` / `crypt32.dll` / `ncrypt.dll` / `libssl` / `libcrypto` のリンク 0 件を全 3 環境で保証 |
+| **3. 通信不要の軽量 `cdylib`（`.dll` / `.so`）** | `dotrs = { path = "...", default-features = false, features = ["fs", "json"] }` | `standalone-runtime`・`net`・`tls`・`ws`・`crypto`・`rsa`・`pqc`・`numerics`・`toml`・`yaml`・`xml`・`compression`・`encoding`・`regex` を切り離し、ホスト側とのアロケータ・C ABI シンボル衝突および通信/TLS ライブラリリンクを完全に排除 |
 | **4. 軽量スタンドアロン CLI** | `dotrs = { path = "...", default-features = false, features = ["standalone-runtime", "fs", "process", "json"] }` | `entry!`、`#[global_allocator]`、`File`、`Process`、`Json` に絞り、通信系・暗号・`Encoding` テーブル・`Regex`・追加 4 クレートを除外した最小 CLI バイナリを生成 |
 
 > [!NOTE]
@@ -47,11 +47,11 @@ strip = "symbols"
 
 ## 2. 全 Cargo `features` 一覧と切り離し効果
 
-`dotrs` v1.2 クレートには、メタ Feature の `offline` と個別 16 Feature（合計 **17 定義**；`default` は個別 16 種すべて）が定義されています。`default-features = false` を指定したうえで必要な機能のみを有効化できます。なお、`System::{Math, MathF, MathError, MathErrorKind, MidpointRounding}` は Feature なしで常時有効（`libm` 非リンク）です。
+`dotrs` v1.3（`1.3.0`）クレートには、メタ Feature の `offline` と個別 18 Feature（合計 **19 定義**；`default` は個別 18 種すべて）が定義されています。`default-features = false` を指定したうえで必要な機能のみを有効化できます。なお、`System::{Math, MathF, MathError, MathErrorKind, MidpointRounding}` は Feature なしで常時有効（`libm` 非リンク）です。
 
 | Feature | 有効化される下位 Feature / 依存 | 有効化される主な公開機能 | 無効化時・OS リンク境界 |
 | :--- | :--- | :--- | :--- |
-| `offline`（メタ Feature） | `standalone-runtime`, `fs`, `fs-watch`, `process`, `json`, `encoding`, `regex`, `crypto`, `numerics`, `toml`, `yaml`, `xml`, `compression` | 非通信ローカル全機能を一括有効化 | `net`・`tls`・`ws` を完全に除外し、`ws2_32.dll` / `secur32.dll` / `crypt32.dll` / `ncrypt.dll` / `libssl` / `libcrypto` のリンク 0 件を維持（`crypto` は OS CSPRNG `bcrypt.dll` / `getrandom` のみ使用） |
+| `offline`（メタ Feature） | `standalone-runtime`, `fs`, `fs-watch`, `process`, `json`, `encoding`, `regex`, `crypto`, `pqc`, `rsa`, `numerics`, `toml`, `yaml`, `xml`, `compression` | 非通信ローカル全機能を一括有効化 | `net`・`tls`・`ws` を完全に除外し、`ws2_32.dll` / `secur32.dll` / `crypt32.dll` / `ncrypt.dll` / `libssl` / `libcrypto` のリンク 0 件を維持（`crypto` は OS CSPRNG `bcrypt.dll` / `getrandom` のみ使用） |
 | `standalone-runtime` | なし | `dotrs::entry!`、`dotrs::async_entry!`、`#[global_allocator]`、C ABI スタブ（`memcpy` 等） | スタンドアロンバイナリ用エントリシンボルとグローバルアロケータ（`cdylib` 衝突回避） |
 | `fs` | なし | `System::IO::{File, Directory, FileMetadata, FileType, DirEntry, WalkOptions, WalkEntry, DiskSpaceInfo, FileLockGuard, TempFile, TempDirectory, TempDir, PollingWatcher, PollingWatcherOptions, WatchEvent, WatchEventKind}`、`Path::exists` / `temp_dir` / `canonicalize` 等 | カーネルファイル操作・走査・`PollingWatcher` 一式（※`Cursor`, `SliceCursor`, `BufReader`/`BufWriter`, `Hashing` 等は常時利用可能） |
 | `fs-watch` | `fs` | `System::IO::{FileSystemWatcher, FileSystemWatcherOptions}` | OS カーネルフォルダ監視（Windows `ReadDirectoryChangesW` / Linux `inotify`） |
@@ -59,7 +59,9 @@ strip = "symbols"
 | `json` | なし | `System::Text::Json::*`、`dotrs::json!`、`dotrs::impl_json_struct!`、`dotrs::impl_json_enum!`、`HttpClient` / `HttpRequestMessage` / `HttpResponseMessage` の JSON 連携メソッド（`net` 併用時） | JSON パーサー・シリアライザ・JSON Lines・マクロ群 |
 | `encoding` | なし | `System::Text::{Encoding, EncodingOptions, EncodingError*, EncodingReader, EncodingWriter, DetectedEncoding, GlyphStyle, PadDirection, FieldPad, DecodeMap, EncodeMap, EncodeSink, UnmappedChar, UnmappedBytes, normalize_japanese_symbols}` | Pure Safe Rust 13 種エンコーディングエンジンおよび日本語 / EBCDIC 2 段定数ページテーブル |
 | `regex` | なし | `System::Text::RegularExpressions::*`（`Regex`, `RegexOptions`, `RegexMatch`, `Group`, `ValueMatch`, `RegexError` 等） | Thompson NFA + PikeVM 正規表現エンジン |
-| `crypto` | `dep:dotrs-crypto` | `System::Security::Cryptography::*` | 定数時間 AEAD、ハッシュ、HMAC/HKDF/PBKDF2、楕円曲線、PEM/DER 鍵処理（OS CSPRNG `bcrypt.dll` / `getrandom` のみリンクし、TLS 系ライブラリは非リンク） |
+| `crypto` | `dep:dotrs-crypto` | `System::Security::Cryptography::*`（基本・SHA-3 / Keccak256 / SHAKE / HMAC-SHA3 / BLAKE2b / Argon2id / AES-CBC） | 定数時間 AEAD / AES-CBC、ハッシュ、HMAC/HKDF/PBKDF2/Argon2id、楕円曲線、PEM/DER 鍵処理（OS CSPRNG `bcrypt.dll` / `getrandom` のみリンクし、TLS 系ライブラリは非リンク） |
+| `pqc` | `crypto`, `dep:dotrs-pqc` | `System::Security::Cryptography::{MLKem, MLKemAlgorithm, MLDsa, MLDsaAlgorithm, SlhDsa, SlhDsaAlgorithm, PqcPreHashAlgorithm}` | `dotrs-pqc` を完全除外。OS 暗号・TLS ライブラリ（`ncrypt.dll` / `crypt32.dll` / `libcrypto` 等）非リンク 0 件を維持 |
+| `rsa` | `crypto`, `dep:dotrs-rsa` | `System::Security::Cryptography::{Rsa, RsaParameters, RsaHashAlgorithm, RsaEncryptionPadding, RsaSignaturePadding}` | `dotrs-rsa` を完全除外。OS 暗号・TLS ライブラリ（`ncrypt.dll` / `crypt32.dll` / `libcrypto` 等）非リンク 0 件を維持 |
 | `numerics` | `dotrs-math/numerics` | `System::Numerics::*`（`BitOperations`, `Vector2/3/4`, `Matrix3x2`, `Matrix4x4`, `Quaternion`, `Plane`, `Complex`, `BigInteger`） | `System::Numerics` 全 10 型を除外（`Math` / `MathF` / `MathError*` / `MidpointRounding` は常時有効） |
 | `toml` | `dep:dotrs-toml`, `fs`, `dotrs-toml/fs` | `System::Text::Toml::*`（TOML v1.0 / v1.1 解析・シリアライズ・無損失 `TomlDocument`・ファイル I/O） | `dotrs-toml` を完全除外（通信/TLS リンクなし） |
 | `yaml` | `dep:dotrs-yaml`, `fs`, `dotrs-yaml/fs` | `System::Text::Yaml::*`（YAML 1.2.2 4 スキーマ・無損失 `YamlDocument` / `YamlDocumentStream`・ファイル I/O） | `dotrs-yaml` を完全除外（通信/TLS リンクなし） |
@@ -114,7 +116,7 @@ strip = "symbols"
 
 > [!NOTE]
 > **`dotrs::prelude` に含まれない領域**
-> シンボル名の衝突（`BomPolicy`, `LineEnding`, `parse`, `load_file` 等）およびフロントエンド解析コスト増大を防ぐため、`System::{Math, MathF, MathError, MathErrorKind}`、`System::Numerics::*`（`numerics`）、`System::Text::Toml::*`（`toml`）、`System::Text::Yaml::*`（`yaml`）、`System::Xml::*`（`xml`）、`System::IO::Compression::*` / `System::Formats::Tar::*`（`compression`）は意図的に `dotrs::prelude` へ再公開していません。必要な名前空間から明示的に `use` してください。
+> シンボル名の衝突（`BomPolicy`, `LineEnding`, `parse`, `load_file` 等）およびフロントエンド解析コスト増大を防ぐため、`System::{Math, MathF, MathError, MathErrorKind}`、`System::Numerics::*`（`numerics`）、v1.3 追加暗号型（`Sha3_*`, `Keccak256`, `Shake*`, `HmacSha3_*`, `Blake2b`, `Argon2*`, `AesCbc`）、`Rsa*`（`rsa`）、`MLKem*`/`MLDsa*`/`SlhDsa*`/`PqcPreHashAlgorithm`（`pqc`）、`System::Text::Toml::*`（`toml`）、`System::Text::Yaml::*`（`yaml`）、`System::Xml::*`（`xml`）、`System::IO::Compression::*` / `System::Formats::Tar::*`（`compression`）は意図的に `dotrs::prelude` へ再公開していません。必要な名前空間から明示的に `use` してください。
 
 ---
 

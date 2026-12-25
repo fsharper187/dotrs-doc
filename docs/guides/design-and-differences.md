@@ -11,7 +11,7 @@
 | 項目 | `.NET 11` | `dotrs` の設計 |
 | :--- | :--- | :--- |
 | 依存基盤 | .NET ランタイム (CLR / GC) | `#![no_std]` + `alloc`（外部クレート依存ゼロ・Rust Edition 2024） |
-| `unsafe` と OS 境界 | `DllImport` / `LibraryImport` 等が各所に存在 | OS API・FFI・`unsafe` は最下層 `dotrs-pal` に完全隔離し、上位 10 クレート（`dotrs-math`, `dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-toml`, `dotrs-yaml`, `dotrs-xml`, `dotrs-compression`, `dotrs-net`, `dotrs`）は `#![forbid(unsafe_code)]` と OS 条件分岐ゼロを強制 |
+| `unsafe` と OS 境界 | `DllImport` / `LibraryImport` 等が各所に存在 | OS API・FFI・`unsafe` は最下層 `dotrs-pal` に完全隔離し、上位 12 クレート（`dotrs-math`, `dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-pqc`, `dotrs-rsa`, `dotrs-toml`, `dotrs-yaml`, `dotrs-xml`, `dotrs-compression`, `dotrs-net`, `dotrs`）は `#![forbid(unsafe_code)]` と OS 条件分岐ゼロを強制 |
 | プリミティブ型 | `Int32`, `Int64`, `Double`, `Boolean` 等 | エイリアス型は設けず、Rust 標準プリミティブ（`i32`, `i64`, `f64`, `bool` 等）を使用。構造体・列挙型は `PascalCase`（`Decimal`, `Guid`, `JstDateTime` 等）に統一 |
 
 ---
@@ -135,14 +135,14 @@
 
 ## 10. 暗号・TLS 境界と別リポジトリへの機能分離方針
 
-* **暗号実装 (`dotrs-crypto` / `System::Security::Cryptography`)：**
-  * 外部暗号ライブラリや OpenSSL に依存しない Pure Safe Rust 実装であり、秘密比較 `fixed_time_eq`、DSE 抑止付きゼロ消去 `Zeroizing<T>` / `zeroize_bytes`、S-Box テーブル参照ゼロのビットスライス AES-GCM、復号認証タグ失敗時の呼び出し元バッファ即座ゼロクリアを標準装備しています。
-  * OS CSPRNG（`bcrypt.dll` / `getrandom`）失敗時は疑似乱数へフォールバックせず、バッファをゼロ消去して `CryptoErrorKind::RandomGenerationFailed` を返します（TLS 系ライブラリを一切リンクしないため `offline` メタ Feature に含まれます）。
+* **暗号実装 (`dotrs-crypto` / `dotrs-rsa` / `dotrs-pqc` — `System::Security::Cryptography`)：**
+  * 外部暗号ライブラリや OpenSSL・`ncrypt.dll` に依存しない Pure Safe Rust 実装であり、秘密比較 `fixed_time_eq`、DSE 抑止付きゼロ消去 `Zeroizing<T>` / `zeroize_bytes`、S-Box テーブル参照ゼロのビットスライス AES-GCM / AES-CBC、定数時間パディング検証（`AesCbc` / `Rsa`）、復号認証タグ失敗時の呼び出し元バッファ即座ゼロクリア、4-bit 固定窓定数時間モンゴメリ乗算＋CRT＋RSA ブラインディング＋Bellcore 再検証、および `MLKem` 暗黙拒否デカプセル化を標準装備しています。
+  * OS CSPRNG（`bcrypt.dll` / `getrandom`）失敗時は疑似乱数へフォールバックせず、バッファをゼロ消去して `CryptoErrorKind::RandomGenerationFailed` を返します（TLS・OS 暗号系ライブラリを一切リンクしないため、`crypto` / `rsa` / `pqc` はいずれも `offline` メタ Feature に含まれます）。
   * レガシー互換専用の `Sha1` / `HmacSha1` / `Pbkdf2::pbkdf2_hmac_sha1` は WebSocket ハンドシェイク等との互換限定で提供しています。
 * **HTTP 自動解凍ブリッジの疎結合構成：**
   * `dotrs-net` 単体は圧縮クレート非依存のまま [`ContentDecoder`](../System.Net.Http/types/ContentDecoder.md) トレイトフックのみを持ち、`dotrs` ファサードで `compression` と `net` の両 Feature が有効な場合のみ、[`System::IO::Compression`](../System.IO.Compression/HttpCompression.md) へ標準 4 デコーダ（`gzip`, `deflate`, `zlib`, `zstd`）および `HttpClientBuilderCompressionExt` が合流公開されます。
 * **高速ビルド（5.0 秒ゲート）維持のための別リポジトリ分離境界：**
-  `dotrs-math`・`dotrs-toml`・`dotrs-yaml`・`dotrs-xml`・`dotrs-compression` は v1.1 〜 v1.2 で本体ワークスペース（全 11 クレート）へ統合されました。以下の大規模または特定用途向け領域は引き続き `dotrs` 本体から分離し、必要に応じて別リポジトリから組み合わせて利用する設計です。
-  * **拡張暗号・JWT（RSA, SHA-3, Argon2id, PQC）：** `dotrs-crypto-ext` / `dotrs-jwt`
+  `dotrs-math`・`dotrs-toml`・`dotrs-yaml`・`dotrs-xml`・`dotrs-compression`（v1.1〜v1.2）、および拡張暗号（SHA-3 / Keccak256 / SHAKE / HMAC-SHA3 / BLAKE2b / Argon2id / AES-CBC）・`dotrs-rsa`・`dotrs-pqc`（v1.3）は本体ワークスペース（全 13 クレート；`dotrs-rsa` / `dotrs-pqc` は Stage 4 並列サブクレートとして配置し Phase 1 `<= 5.0s` と OS 暗号非リンク 0 件を両立）へ統合されました。以下の特定用途向け領域は引き続き `dotrs` 本体から分離し、必要に応じて別リポジトリから組み合わせて利用する設計です。
+  * **JWT / 認証トークン拡張：** `dotrs-jwt`
   * **ローカル IPC（`NamedPipe` / `UnixDomainSocket`）・シリアル通信：** `dotrs-ipc` / `dotrs-serial`
   * **サーバー/バッチ/DB/GUI 等の応用フレームワーク：** `dotrs-kestrel` / `dotrs-webjob` / `dotrs-sqlclient` / `dotrs-gui` / `dotrs-audio` 等
