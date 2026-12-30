@@ -47,4 +47,4 @@ pub trait IntoExitCode {
 * **戻り値：** OS へ渡す `u32` 終了コード。
 * **エラー条件 / 境界挙動：**
   * `Result<T, E>` が `Err(err)` の場合、内部の `Console::write_error_line(&format!("Error: {err}"))` により標準エラー出力へエラー文言を書き込み、`1` を返します。標準エラー出力への書き込みに失敗してもパニックせず `1` を返します。
-  * `i32` に負数（例：`-1`）を指定した場合は `self as u32` により `0xFFFF_FFFF`（`4294967295`）へ変換されます（Linux `_exit(code as i32)` 等では下位 8 ビットがプロセス終了ステータスになります）。
+  * `i32` に負数（例：`-1`）を指定した場合は `self as u32` により `0xFFFF_FFFF`（`4294967295`）へ変換されます（Linux `_exit(code as i32)` では下位 8 ビットがプロセス終了ステータス、UEFI `efi_main` では `0` が `EFI_SUCCESS`・非 `0` がエラー `EFI_STATUS`、純ベアメタル `none` では登録済み `exit_handler` へ `code as i32` として渡されます）。

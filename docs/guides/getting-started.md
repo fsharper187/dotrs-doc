@@ -29,7 +29,7 @@ strip = "symbols"
 
 | 利用パターン | `Cargo.toml` の依存指定 | 主な用途・特徴 |
 | :--- | :--- | :--- |
-| **1. 標準実行ファイル（`.exe` / ELF）** | `dotrs = { path = "..." }`（`1.3.0`） | 既定の全 18 個別 Feature が有効。`entry!` / `async_entry!`、`#[global_allocator]`、数学・数値計算・TOML/YAML/XML/圧縮・拡張暗号・RSA・PQC・通信・TLS・WebSocket を含む全標準機能を利用可能 |
+| **1. 標準実行ファイル（`.exe` / ELF / `.efi` / ベアメタル）** | `dotrs = { path = "..." }`（`1.4.0`） | 既定の全 18 個別 Feature が有効。`entry!` / `async_entry!`（Windows / Linux / UEFI `efi_main` / 純ベアメタル `_start`）、`#[global_allocator]`、数学・数値計算・TOML/YAML/XML/圧縮・拡張暗号・RSA・PQC・通信・TLS・WebSocket を含む全標準機能を利用可能 |
 | **2. 非通信フル機能構成（`offline`）** | `dotrs = { path = "...", default-features = false, features = ["offline"] }` | `net`・`tls`・`ws` を一切含めず、数学・暗号（`crypto` + `rsa` + `pqc`・Pure Safe Rust）・TOML・YAML・XML・圧縮・アーカイブを含むローカル全機能を一括有効化。`ws2_32.dll` / `secur32.dll` / `crypt32.dll` / `ncrypt.dll` / `libssl` / `libcrypto` のリンク 0 件を全 3 環境で保証 |
 | **3. 通信不要の軽量 `cdylib`（`.dll` / `.so`）** | `dotrs = { path = "...", default-features = false, features = ["fs", "json"] }` | `standalone-runtime`・`net`・`tls`・`ws`・`crypto`・`rsa`・`pqc`・`numerics`・`toml`・`yaml`・`xml`・`compression`・`encoding`・`regex` を切り離し、ホスト側とのアロケータ・C ABI シンボル衝突および通信/TLS ライブラリリンクを完全に排除 |
 | **4. 軽量スタンドアロン CLI** | `dotrs = { path = "...", default-features = false, features = ["standalone-runtime", "fs", "process", "json"] }` | `entry!`、`#[global_allocator]`、`File`、`Process`、`Json` に絞り、通信系・暗号・`Encoding` テーブル・`Regex`・追加 4 クレートを除外した最小 CLI バイナリを生成 |
@@ -47,12 +47,12 @@ strip = "symbols"
 
 ## 2. 全 Cargo `features` 一覧と切り離し効果
 
-`dotrs` v1.3（`1.3.0`）クレートには、メタ Feature の `offline` と個別 18 Feature（合計 **19 定義**；`default` は個別 18 種すべて）が定義されています。`default-features = false` を指定したうえで必要な機能のみを有効化できます。なお、`System::{Math, MathF, MathError, MathErrorKind, MidpointRounding}` は Feature なしで常時有効（`libm` 非リンク）です。
+`dotrs` v1.4（`1.4.0`）クレートには、メタ Feature の `offline` と個別 18 Feature（合計 **19 定義**；`default` は個別 18 種すべて）が定義されています。`default-features = false` を指定したうえで必要な機能のみを有効化できます。なお、`System::{Math, MathF, MathError, MathErrorKind, MidpointRounding}` および `dotrs::runtime` のベアメタル／UEFI 拡張 12 シンボルは Feature なしで常時有効です（`libm` 非リンク）。
 
 | Feature | 有効化される下位 Feature / 依存 | 有効化される主な公開機能 | 無効化時・OS リンク境界 |
 | :--- | :--- | :--- | :--- |
 | `offline`（メタ Feature） | `standalone-runtime`, `fs`, `fs-watch`, `process`, `json`, `encoding`, `regex`, `crypto`, `pqc`, `rsa`, `numerics`, `toml`, `yaml`, `xml`, `compression` | 非通信ローカル全機能を一括有効化 | `net`・`tls`・`ws` を完全に除外し、`ws2_32.dll` / `secur32.dll` / `crypt32.dll` / `ncrypt.dll` / `libssl` / `libcrypto` のリンク 0 件を維持（`crypto` は OS CSPRNG `bcrypt.dll` / `getrandom` のみ使用） |
-| `standalone-runtime` | なし | `dotrs::entry!`、`dotrs::async_entry!`、`#[global_allocator]`、C ABI スタブ（`memcpy` 等） | スタンドアロンバイナリ用エントリシンボルとグローバルアロケータ（`cdylib` 衝突回避） |
+| `standalone-runtime` | なし | `dotrs::entry!`、`dotrs::async_entry!`（Windows `mainCRTStartup` / Linux `main` / UEFI `efi_main` / 純ベアメタル `_start`）、`#[global_allocator]`、Windows CRT 非リンク用 C ABI スタブ（`memcpy` 等） | スタンドアロンバイナリ用エントリシンボルとグローバルアロケータ（`cdylib` や自前ブートコードとの衝突回避。`dotrs::runtime` の v1.4 ベアメタル拡張 12 シンボルは本 Feature の有無にかかわらず常時公開） |
 | `fs` | なし | `System::IO::{File, Directory, FileMetadata, FileType, DirEntry, WalkOptions, WalkEntry, DiskSpaceInfo, FileLockGuard, TempFile, TempDirectory, TempDir, PollingWatcher, PollingWatcherOptions, WatchEvent, WatchEventKind}`、`Path::exists` / `temp_dir` / `canonicalize` 等 | カーネルファイル操作・走査・`PollingWatcher` 一式（※`Cursor`, `SliceCursor`, `BufReader`/`BufWriter`, `Hashing` 等は常時利用可能） |
 | `fs-watch` | `fs` | `System::IO::{FileSystemWatcher, FileSystemWatcherOptions}` | OS カーネルフォルダ監視（Windows `ReadDirectoryChangesW` / Linux `inotify`） |
 | `process` | `fs` | `System::Diagnostics::{Process, ProcessStartInfo, ProcessOutput, ProcessEncoding, ProcessResourceUsage, ExitStatus, Stdio, ChildStdin, ChildStdout, ChildStderr}` | 子プロセス起動・パイプ・プロセスリソース診断（`K32GetProcessMemoryInfo` / `iconv`） |
@@ -116,7 +116,7 @@ strip = "symbols"
 
 > [!NOTE]
 > **`dotrs::prelude` に含まれない領域**
-> シンボル名の衝突（`BomPolicy`, `LineEnding`, `parse`, `load_file` 等）およびフロントエンド解析コスト増大を防ぐため、`System::{Math, MathF, MathError, MathErrorKind}`、`System::Numerics::*`（`numerics`）、v1.3 追加暗号型（`Sha3_*`, `Keccak256`, `Shake*`, `HmacSha3_*`, `Blake2b`, `Argon2*`, `AesCbc`）、`Rsa*`（`rsa`）、`MLKem*`/`MLDsa*`/`SlhDsa*`/`PqcPreHashAlgorithm`（`pqc`）、`System::Text::Toml::*`（`toml`）、`System::Text::Yaml::*`（`yaml`）、`System::Xml::*`（`xml`）、`System::IO::Compression::*` / `System::Formats::Tar::*`（`compression`）は意図的に `dotrs::prelude` へ再公開していません。必要な名前空間から明示的に `use` してください。
+> シンボル名の衝突（`BomPolicy`, `LineEnding`, `parse`, `load_file` 等）およびフロントエンド解析コスト増大を防ぐため、`dotrs::runtime` の v1.4 追加 12 シンボル（`BareMetalConfig`, `BareMetalFileStat`, `BareMetalFsDriver`, `BareMetalNetDriver`, `RuntimeError`, `RuntimeErrorKind`, `UefiContext`, `try_enter_bare_metal_mode`, `try_init_bare_metal`, `try_register_fs_driver`, `try_register_net_driver`, `uefi_context`）、`System::{Math, MathF, MathError, MathErrorKind}`、`System::Numerics::*`（`numerics`）、v1.3 追加暗号型（`Sha3_*`, `Keccak256`, `Shake*`, `HmacSha3_*`, `Blake2b`, `Argon2*`, `AesCbc`）、`Rsa*`（`rsa`）、`MLKem*`/`MLDsa*`/`SlhDsa*`/`PqcPreHashAlgorithm`（`pqc`）、`System::Text::Toml::*`（`toml`）、`System::Text::Yaml::*`（`yaml`）、`System::Xml::*`（`xml`）、`System::IO::Compression::*` / `System::Formats::Tar::*`（`compression`）は意図的に `dotrs::prelude` へ再公開していません。必要な名前空間から明示的に `use` してください。
 
 ---
 
@@ -124,7 +124,7 @@ strip = "symbols"
 
 ### `entry!` と `async_entry!`（`feature = "standalone-runtime"`）
 
-`#![no_std]` + `#![no_main]` バイナリにおいて、`#[panic_handler]`（発生時は終了コード `101` で即時終了）と OS 固有のエントリポイント（Windows `mainCRTStartup` / Linux `main`）を自動生成します。エントリ関数の戻り値には `dotrs::runtime::IntoExitCode` を実装した `()`, `u32`, `i32`, `Result<T, E>`（`E: Display`）を指定でき、`Err(err)` の場合は標準エラー出力へ `Error: {err}` を出力して終了コード `1` を返します。
+`#![no_std]` + `#![no_main]` バイナリにおいて、`#[panic_handler]`（発生時は終了コード `101` で即時終了）とターゲット固有のエントリポイント（Windows `mainCRTStartup` / Linux `main` / UEFI `efi_main` / 純ベアメタル `_start`）を自動生成します。エントリ関数の戻り値には `dotrs::runtime::IntoExitCode` を実装した `()`, `u32`, `i32`, `Result<T, E>`（`E: Display`）を指定でき、`Err(err)` の場合は標準エラー出力へ `Error: {err}` を出力して終了コード `1` を返します。
 
 ```rust
 #![no_std]

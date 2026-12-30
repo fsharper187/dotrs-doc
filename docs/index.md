@@ -2,7 +2,7 @@
 
 [リポジトリトップへ戻る](../README.md) ｜ [コード例辞典トップへ](../examples/index.md)
 
-`dotrs` v1.3（`1.3.0`・全 13 クレート・全 27 名前空間・659 公開シンボル・外部クレート依存ゼロ・`#![no_std]` + `alloc`・Panic-Free）の公開 API 仕様リファレンスです。各名前空間ページには利用者が機能を探す主役型を掲載し、引数オプション・戻り値・エラー等の補助型は各主役ページのリンク先（`types/`）に整理しています。
+`dotrs` v1.4（`1.4.0`・全 13 クレート・全 27 名前空間・671 公開シンボル・全 5 ターゲット対応・外部クレート依存ゼロ・`#![no_std]` + `alloc`・Panic-Free）の公開 API 仕様リファレンスです。各名前空間ページには利用者が機能を探す主役型を掲載し、引数オプション・戻り値・エラー等の補助型は各主役ページのリンク先（`types/`）に整理しています。
 
 ## 導入・設計ガイド
 
@@ -16,7 +16,7 @@
 
 | 名前空間 / モジュール | Rust パス | 必要な Feature | 収録機能概要 |
 | :--- | :--- | :--- | :--- |
-| [runtime](./runtime/index.md) | `dotrs::runtime` / ルートマクロ | `standalone-runtime`（一部常時） | `entry!` / `async_entry!`、`SystemAllocator`、`exit_process`、`now_micros`、`IntoExitCode` |
+| [runtime](./runtime/index.md) | `dotrs::runtime` / ルートマクロ | `standalone-runtime`（一部常時） | `entry!` / `async_entry!`、`SystemAllocator`、`exit_process`、`now_micros`、`uefi_context`、ベアメタル初期化／遷移・`BareMetalFsDriver` / `BareMetalNetDriver` 登録（全 18 公開シンボル） |
 | [System](./System/index.md) | `dotrs::System` | なし（`Uri*` のみ `net`） | `Console`, `Environment`, `Guid`, `Random`, `Convert`, `Decimal`, `Math`/`MathF`（初等・超越関数・IEEE 754 操作）, `Version`/`SemVer`, `Uri`/`UriBuilder`, `TimeSpan`, `UtcDateTime`, `JstDateTime`, `OffsetDateTime`, `DateOnly`, `TimeOnly` |
 | [System.Buffers](./System.Buffers/index.md) | `dotrs::System::Buffers` | なし（常時有効） | `ByteSet`（256-bit 高速 ASCII バイト集合検索テーブル） |
 | [System.Collections](./System.Collections/index.md) | `dotrs::System::Collections` | なし（常時有効） | `Dictionary`, `OrderedDictionary`, `HashSet`, `PriorityQueue`, `AsciiIgnoreCase`, `List`, `Queue`, `SortedDictionary`, `SortedSet` |

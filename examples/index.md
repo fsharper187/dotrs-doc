@@ -2,7 +2,7 @@
 
 [リポジトリトップへ戻る](../README.md) ｜ [仕様リファレンストップへ](../docs/index.md)
 
-`dotrs` v1.3（`1.3.0`・全 27 名前空間・659 公開シンボル）の全公開型・全公開メソッドに対応する実践サンプル集です。すべてのコード例は `.unwrap()` や境界未検査添字を使わない **Panic-Free 設計**（`?` 演算子、`if let`、`match`、`get`、`try_get` 等）で記述しています。
+`dotrs` v1.4（`1.4.0`・全 27 名前空間・671 公開シンボル・全 5 ターゲット対応）の全公開型・全公開メソッドに対応する実践サンプル集です。すべてのコード例は `.unwrap()` や境界未検査添字を使わない **Panic-Free 設計**（`?` 演算子、`if let`、`match`、`get`、`try_get` 等）で記述しています。
 
 ## 関連ガイド（仕様リファレンス内）
 
@@ -14,7 +14,7 @@
 
 | 名前空間 / モジュール | 仕様リファレンス | コード例ページ | 主な収録内容 |
 | :--- | :---: | :--- | :--- |
-| `runtime` | [仕様](../docs/runtime/index.md) | [runtime](./runtime/index.md) | `entry!` / `async_entry!`、`SystemAllocator`、`IntoExitCode` |
+| `runtime` | [仕様](../docs/runtime/index.md) | [runtime](./runtime/index.md) | `entry!` / `async_entry!`、`SystemAllocator`、UEFI／ベアメタル VTable・FS／Net ドライバ |
 | `System` | [仕様](../docs/System/index.md) | [System](./System/index.md) | `Console`, `Environment`, `Guid`, `Random`, `Convert`, `Decimal`, `Math`/`MathF`, `Version`/`SemVer`, `Uri*`, 日時型群 |
 | `System.Buffers` | [仕様](../docs/System.Buffers/index.md) | [System.Buffers](./System.Buffers/index.md) | `ByteSet` による高速バイト検索 |
 | `System.Collections` | [仕様](../docs/System.Collections/index.md) | [System.Collections](./System.Collections/index.md) | `Dictionary`, `OrderedDictionary`, `HashSet`, `PriorityQueue`, `AsciiIgnoreCase` |

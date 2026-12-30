@@ -1,6 +1,6 @@
 # dotrs ドキュメント (`dotrs-doc`)
 
-`dotrs`（外部クレート依存ゼロ・`#![no_std]` + `alloc`・Panic-Free・Windows / Linux 3 環境実機検証済み Rust 独自標準ライブラリ v1.3 / `1.3.0`）の公式日本語リファレンスおよびコード例集リポジトリです（全 27 名前空間・659 公開シンボル・全 752 Markdown ファイル）。
+`dotrs`（外部クレート依存ゼロ・`#![no_std]` + `alloc`・Panic-Free・全 5 ターゲット［Windows MSVC / Linux glibc / Linux musl / `x86_64-unknown-uefi` / `x86_64-unknown-none`］対応 Rust 独自標準ライブラリ v1.4 / `1.4.0`）の公式日本語リファレンスおよびコード例集リポジトリです（全 27 名前空間・671 公開シンボル・全 764 Markdown ファイル）。
 
 ## ドキュメントの入口
 
@@ -16,7 +16,7 @@
 | リポジトリ | 役割 |
 | :--- | :--- |
 | **[`dotrs`](https://github.com/fsharper187/dotrs)** | 標準ライブラリ本体（全 13 クレート：`dotrs-math`, `dotrs-pal`, `dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-pqc`, `dotrs-rsa`, `dotrs-toml`, `dotrs-yaml`, `dotrs-xml`, `dotrs-compression`, `dotrs-net`, `dotrs`）、テストランナーおよび 3 環境実機テストスイート（985 件 PASS・Phase 1 `<= 5.0s`） |
-| **`dotrs-doc`**（本リポジトリ） | 日本語仕様リファレンス、ガイドおよび実践コード例集（全 27 名前空間・659 公開シンボル・全 752 `.md` ファイル） |
+| **`dotrs-doc`**（本リポジトリ） | 日本語仕様リファレンス、ガイドおよび実践コード例集（全 27 名前空間・671 公開シンボル・全 764 `.md` ファイル） |
 | **`dotrs-conformance`** | `.NET 11` 標準ライブラリとの動作適合性・境界値検証スイート（全 28 スイート・5,518 / 5,518 件 PASS） |
 | **`dotrs-examples`** | `dotrs` を活用した実運用サンプル・アプリケーション検証群 |
 

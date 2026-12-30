@@ -13,6 +13,7 @@
 | 依存基盤 | .NET ランタイム (CLR / GC) | `#![no_std]` + `alloc`（外部クレート依存ゼロ・Rust Edition 2024） |
 | `unsafe` と OS 境界 | `DllImport` / `LibraryImport` 等が各所に存在 | OS API・FFI・`unsafe` は最下層 `dotrs-pal` に完全隔離し、上位 12 クレート（`dotrs-math`, `dotrs-async`, `dotrs-core`, `dotrs-crypto`, `dotrs-pqc`, `dotrs-rsa`, `dotrs-toml`, `dotrs-yaml`, `dotrs-xml`, `dotrs-compression`, `dotrs-net`, `dotrs`）は `#![forbid(unsafe_code)]` と OS 条件分岐ゼロを強制 |
 | プリミティブ型 | `Int32`, `Int64`, `Double`, `Boolean` 等 | エイリアス型は設けず、Rust 標準プリミティブ（`i32`, `i64`, `f64`, `bool` 等）を使用。構造体・列挙型は `PascalCase`（`Decimal`, `Guid`, `JstDateTime` 等）に統一 |
+| 対象ターゲット | .NET ランタイム対応 OS | 全 5 ターゲット：`x86_64-pc-windows-msvc` / `x86_64-unknown-linux-gnu` / `x86_64-unknown-linux-musl` / `x86_64-unknown-uefi` / `x86_64-unknown-none`（`+soft-float` 維持）。`dotrs::runtime` の VTable・ドライバ登録基盤によりベアメタル／独自 OS へ透過接続可能 |
 
 ---
 
@@ -26,6 +27,7 @@
 | 領域 | エラー型 / エイリアス | 代表的な用途 |
 | :--- | :--- | :--- |
 | 入出力・OS・FS・ソケット・TLS・プロセス | [`IoError` / `IoErrorKind` / `IoResult<T>`](../System.IO/types/IoError.md) | ファイル、ストリーム、プロセス、`Guid::create`、`Dictionary::try_get` |
+| ベアメタル／UEFI ランタイム | [`RuntimeError` / `RuntimeErrorKind`](../runtime/types/RuntimeError.md) | ベアメタル初期化・モード遷移・FS／Net ドライバ登録・ホスト縮退（`UnsupportedPlatform`） |
 | HTTP クライアント・ワイヤ I/O | [`HttpError` / `HttpResult<T>`](../System.Net.Http/types/HttpError.md) | URI・ヘッダ・ステータス・タイムアウト・リダイレクト・プロキシ |
 | JSON 解析・直列化 | [`JsonError` / `JsonErrorKind` / `JsonResult<T>`](../System.Text.Json/types/JsonError.md) | 構文エラー・型不一致・必須キー欠落・行番号報告 |
 | 文字コード変換 | [`EncodingError` / `EncodingErrorKind`](../System.Text/types/EncodingError.md) | 不正バイト列・表現不能文字・バイト位置報告（`IoError` への `?` 変換可） |
